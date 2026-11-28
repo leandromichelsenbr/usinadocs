@@ -14,6 +14,7 @@ use UsinaDocs\Core\Authentication\Roles;
 use UsinaDocs\Core\Content\PageCovers;
 use UsinaDocs\Core\Content\PageAlerts;
 use UsinaDocs\Core\Content\PageEditorialReview;
+use UsinaDocs\Core\Content\PageEvidence;
 use UsinaDocs\Core\Content\PagePublicStatus;
 use UsinaDocs\Core\Content\PublicationBatch;
 use UsinaDocs\Core\Content\PublishedPageRepository;
@@ -32,8 +33,9 @@ final class PublicationRoutes
         PageAlerts $alerts,
         PagePublicStatus $status,
         PageEditorialReview $reviews,
+        PageEvidence $evidence,
     ): void {
-        $display = static function (ResponseInterface $response, string $pageId, ?string $error = null) use ($twig, $batch, $media, $alerts, $status, $reviews): ResponseInterface {
+        $display = static function (ResponseInterface $response, string $pageId, ?string $error = null, ?array $evidenceForm = null) use ($twig, $batch, $media, $alerts, $status, $reviews, $evidence): ResponseInterface {
             $release = $batch->preview($pageId);
             if ($release === null) {
                 return $response->withStatus(404);
@@ -45,7 +47,12 @@ final class PublicationRoutes
                 'images' => $media->all(),
                 'critical' => $alerts->isCritical($pageId),
                 'public_status' => $status->of($pageId),
+                'effective_status' => $evidence->effectiveStatus($pageId, $status->of($pageId)),
                 'editorial_reviewed_at' => $reviews->of($pageId),
+                // After a validation error, show what the editor typed instead of discarding it.
+                // Depois de um erro de validação, mostra o que o editor digitou em vez de descartá-lo.
+                'evidence_form' => $evidenceForm ?? PageEvidence::toForm($evidence->of($pageId)),
+                'evidence_required' => $evidence->isRequired((string) ($release['editions']['pt']['page']['content_type'] ?? 'reference')),
                 'error' => $error,
             ])->withHeader('Cache-Control', 'no-store');
         };
@@ -99,11 +106,16 @@ final class PublicationRoutes
 
         // The public status is an editorial setting shared by all editions. It does not publish or unpublish revisions.
         // A situação pública é uma opção editorial compartilhada pelas edições. Ela não publica nem retira revisões.
-        $app->post('/admin/pages/{id}/public-status', static function ($request, $response, array $args) use ($status, $batch) {
+        $app->post('/admin/pages/{id}/public-status', static function ($request, $response, array $args) use ($status, $batch, $evidence, $display) {
             if (!self::authorizedPost($request)) return $response->withStatus(403);
             if ($batch->preview($args['id']) === null) return $response->withStatus(404);
             $value = ((array) $request->getParsedBody())['public_status'] ?? null;
             if (!PagePublicStatus::isValid($value)) return $response->withStatus(422);
+            // When the content type requires evidence, "published" is refused until the record is complete.
+            // Quando o tipo de conteúdo exige evidência, "published" é recusado até o registro estar completo.
+            if ($value === PagePublicStatus::PUBLISHED && !$evidence->allowsPublished($args['id'])) {
+                return $display($response->withStatus(422), $args['id'], 'Este tipo de conteúdo exige um registro de evidência com ao menos uma fonte e uma verificação antes da situação “Publicada”.');
+            }
             $status->set($args['id'], $value);
 
             return $response->withHeader('Location', '/admin/pages/'.$args['id'].'/release#situacao')->withStatus(303);
@@ -121,6 +133,22 @@ final class PublicationRoutes
             }
 
             return $response->withHeader('Location', '/admin/pages/'.$args['id'].'/release#revisao')->withStatus(303);
+        });
+
+        // Evidence is editorial data about the page, not a revision: saving it never publishes or changes content.
+        // A evidência é um dado editorial sobre a página, não uma revisão: salvá-la nunca publica nem altera o conteúdo.
+        $app->post('/admin/pages/{id}/evidence', static function ($request, $response, array $args) use ($evidence, $batch, $display) {
+            if (!self::authorizedPost($request)) return $response->withStatus(403);
+            if ($batch->preview($args['id']) === null) return $response->withStatus(404);
+            $form = (array) $request->getParsedBody();
+            try {
+                $evidence->save($args['id'], PageEvidence::fromForm($form));
+            } catch (InvalidArgumentException $error) {
+                $typed = ['sources' => (string) ($form['sources'] ?? ''), 'checks' => (string) ($form['checks'] ?? ''), 'pending' => (string) ($form['pending'] ?? ''), 'public' => ($form['public'] ?? '') === '1'];
+                return $display($response->withStatus(422), $args['id'], $error->getMessage(), $typed);
+            }
+
+            return $response->withHeader('Location', '/admin/pages/'.$args['id'].'/release#evidencia')->withStatus(303);
         });
 
         $app->post('/admin/pages/{id}/cover', static function ($request, $response, array $args) use ($batch, $covers, $display) {

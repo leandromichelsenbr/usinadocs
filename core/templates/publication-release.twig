@@ -55,6 +55,24 @@
             </select>
             <button type="submit">Salvar situação</button>
         </form>
+        {% if effective_status != public_status %}<p class="error">O leitor vê “Em revisão” porque este tipo de conteúdo exige evidência completa.</p>{% endif %}
+    </section>
+    {# Evidence records what supports the page. It stays private unless the editor chooses to show it to readers.
+       A evidência registra o que sustenta a página. Fica privada, a menos que o editor escolha mostrá-la ao leitor. #}
+    <section class="panel" id="evidencia" aria-labelledby="evidence-heading">
+        <h2 id="evidence-heading">Evidência e verificação</h2>
+        {% if evidence_required %}<p><strong>Este tipo de conteúdo exige ao menos uma fonte e uma verificação antes da situação “Publicada”.</strong></p>{% endif %}
+        <form method="post" action="/admin/pages/{{ page_id }}/evidence">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <label for="evidence-sources">Fontes, uma por linha: título | https://endereço | AAAA-MM-DD | escopo ou versão</label>
+            <textarea id="evidence-sources" name="sources" rows="4">{{ evidence_form.sources }}</textarea>
+            <label for="evidence-checks">Verificações, uma por linha: read, built, executed ou other | descrição | passed, partial ou failed</label>
+            <textarea id="evidence-checks" name="checks" rows="4">{{ evidence_form.checks }}</textarea>
+            <label for="evidence-pending">Pendências</label>
+            <textarea id="evidence-pending" name="pending" rows="3">{{ evidence_form.pending }}</textarea>
+            <label><input type="checkbox" name="public" value="1"{{ evidence_form.public ? ' checked' }}> Mostrar ao leitor</label>
+            <button type="submit">Salvar evidência</button>
+        </form>
     </section>
     {# The review date tells readers when the content was last confirmed. It is never set by publishing alone.
        A data de revisão informa ao leitor quando o conteúdo foi confirmado pela última vez. Publicar não a altera sozinho. #}

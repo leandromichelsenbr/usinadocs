@@ -1,0 +1,39 @@
+{# Show readers what supports the page and what is still pending. Reading, building and executing stay separate,
+   so a documentary check is never presented as a test. Rendered only when the editor made the record public.
+   Mostra ao leitor o que sustenta a página e o que ainda está pendente. Leitura, compilação e execução ficam separadas,
+   para que uma conferência documental nunca seja apresentada como teste. Exibido só quando o editor torna o registro público. #}
+{% set evidence_copy = {
+    pt: {title: 'Evidência e verificação', sources: 'Fontes consultadas', consulted: 'consultada em', checks: 'Verificações', pending: 'Pendências',
+         read: 'Leitura', built: 'Compilação ou montagem', executed: 'Execução', other: 'Outra verificação',
+         passed: 'confirmado', partial: 'parcial', failed: 'não confirmado'},
+    en: {title: 'Evidence and verification', sources: 'Sources consulted', consulted: 'consulted on', checks: 'Checks', pending: 'Pending',
+         read: 'Reading', built: 'Build or assembly', executed: 'Execution', other: 'Other check',
+         passed: 'confirmed', partial: 'partial', failed: 'not confirmed'},
+    es: {title: 'Evidencia y verificación', sources: 'Fuentes consultadas', consulted: 'consultada el', checks: 'Verificaciones', pending: 'Pendientes',
+         read: 'Lectura', built: 'Compilación o montaje', executed: 'Ejecución', other: 'Otra verificación',
+         passed: 'confirmado', partial: 'parcial', failed: 'no confirmado'}
+} %}
+{% if evidence and evidence.public %}
+    {% set t = evidence_copy[language]|default(evidence_copy.pt) %}
+    <details class="page-evidence">
+        <summary>{{ t.title }}</summary>
+        {% if evidence.sources %}
+            <h2>{{ t.sources }}</h2>
+            <ul class="reference-list">
+                {% for source in evidence.sources %}
+                    <li>{% if source.url %}<a href="{{ source.url }}" rel="noopener">{{ source.title }}</a>{% else %}{{ source.title }}{% endif %}{% if source.scope %} — {{ source.scope }}{% endif %}{% if source.consulted_at %} ({{ t.consulted }} <time datetime="{{ source.consulted_at }}">{{ source.consulted_at }}</time>){% endif %}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if evidence.checks %}
+            <h2>{{ t.checks }}</h2>
+            <ul>
+                {% for check in evidence.checks %}<li><strong>{{ t[check.kind] }}</strong> ({{ t[check.result] }}): {{ check.description }}</li>{% endfor %}
+            </ul>
+        {% endif %}
+        {% if evidence.pending %}
+            <h2>{{ t.pending }}</h2>
+            <p style="white-space: pre-line">{{ evidence.pending }}</p>
+        {% endif %}
+    </details>
+{% endif %}

@@ -21,7 +21,7 @@ The [AdvPL Guide feature plan](docs/en/advpl-guide-feature-plan.md) compares the
 
 - [x] P1 ([#81](https://github.com/leandromichelsenbr/usinadocs/issues/81)) public page status (published, under review, coming soon);
 - [x] P2 ([#82](https://github.com/leandromichelsenbr/usinadocs/issues/82)) public creation and review dates;
-- [ ] P3 ([#83](https://github.com/leandromichelsenbr/usinadocs/issues/83)) per-page evidence record;
+- [x] P3 ([#83](https://github.com/leandromichelsenbr/usinadocs/issues/83)) per-page evidence record;
 - [ ] P4 ([#84](https://github.com/leandromichelsenbr/usinadocs/issues/84)) localized code-example artifact;
 - [ ] P5 ([#85](https://github.com/leandromichelsenbr/usinadocs/issues/85)) representative technical models;
 - [ ] P6 ([#86](https://github.com/leandromichelsenbr/usinadocs/issues/86)) complete SEO (JSON-LD and `x-default`);
