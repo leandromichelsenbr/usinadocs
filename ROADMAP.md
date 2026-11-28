@@ -24,7 +24,7 @@ The [AdvPL Guide feature plan](docs/en/advpl-guide-feature-plan.md) compares the
 - [x] P3 ([#83](https://github.com/leandromichelsenbr/usinadocs/issues/83)) per-page evidence record;
 - [x] P4 ([#84](https://github.com/leandromichelsenbr/usinadocs/issues/84)) localized code-example artifact;
 - [x] P5 ([#85](https://github.com/leandromichelsenbr/usinadocs/issues/85)) representative technical models;
-- [ ] P6 ([#86](https://github.com/leandromichelsenbr/usinadocs/issues/86)) complete SEO (JSON-LD and `x-default`);
+- [x] P6 ([#86](https://github.com/leandromichelsenbr/usinadocs/issues/86)) complete SEO (JSON-LD and `x-default`);
 - [ ] P7 ([#87](https://github.com/leandromichelsenbr/usinadocs/issues/87)) AdvPL Guide importer and URL inventory.
 
 Also decided: public search will use SQLite FTS5, and the request queue, external support and demand-driven priority stay as an extension outside the core. Waves 2 to 4 remain proposals.
