@@ -13,6 +13,10 @@ Delivered in the previous cycle: visual revision history with comparison and res
 5. an isolated staging installation for the first migration rehearsal;
 6. database upgrade, backup and restoration tests before the first Alpha.
 
+### Proposal under review: features inherited from the AdvPL Guide
+
+The [AdvPL Guide feature plan](advpl-guide-feature-plan.md) compares the core with `advpl.usinabr.com.br` and proposes 22 items in four waves. The proposal has not been approved yet; the items above remain the current cycle until a decision is made. Wave 1 details items 3 and 4 of this cycle: public page status (published, under review, coming soon), public creation and review dates, an evidence record, a localized code-example artifact, representative technical models, complete SEO and an AdvPL Guide importer.
+
 ## Phase 0 - Project foundation
 
 - [x] establish the public repository;

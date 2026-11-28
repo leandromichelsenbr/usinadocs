@@ -13,6 +13,10 @@ Entregue no ciclo anterior: historico visual de revisoes com comparacao e restau
 5. instalacao de homologacao isolada para o primeiro ensaio de migracao;
 6. testes de atualizacao de banco, backup e restauracao antes da primeira Alpha.
 
+### Proposta em avaliacao: recursos herdados do AdvPL Guia
+
+O [Plano de recursos a partir do AdvPL Guia](plano-recursos-advpl-guia.md) compara o nucleo com o site `advpl.usinabr.com.br` e propoe 22 itens em quatro ondas. A proposta ainda nao foi aprovada; os itens acima permanecem como o ciclo vigente ate a decisao. A Onda 1 detalha os itens 3 e 4 deste ciclo: situacao publica da pagina (publicada, em revisao, em breve), datas publicas de criacao e revisao, registro de evidencia, artefato de exemplo de codigo localizado, modelos tecnicos representativos, SEO completo e importador do AdvPL Guia.
+
 ## Fase 0 - Fundacao do projeto
 
 - [x] estabelecer o repositorio publico;
