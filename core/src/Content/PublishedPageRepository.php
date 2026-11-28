@@ -68,15 +68,19 @@ final class PublishedPageRepository
         // Páginas públicas e prévias editoriais mostram o mesmo aviso de situação, para o editor ver o que o leitor verá.
         $page['public_status'] = (new PagePublicStatus($this->database))->of((string) $page['page_id']);
 
+        // Each edition keeps its first publication date as later revisions are released. Every content type
+        // now shows it as the public creation date, which cannot be overwritten because published revisions are immutable.
+        // Cada edição mantém a data da primeira publicação quando saem revisões posteriores. Todo tipo de conteúdo
+        // passa a exibi-la como data pública de criação, que não pode ser sobrescrita porque revisões publicadas são imutáveis.
+        $dates = $this->database->prepare(
+            "SELECT published_at FROM page_revisions WHERE page_id=:page AND language_code=:locale
+             AND status='published' AND published_at IS NOT NULL ORDER BY julianday(published_at), number LIMIT 1"
+        );
+        $dates->execute(['page'=>$page['page_id'], 'locale'=>$page['language_code']]);
+        $page['first_published_at'] = $dates->fetchColumn() ?: null;
+        $page['editorial_reviewed_at'] = (new PageEditorialReview($this->database))->of((string) $page['page_id']);
+
         if ($page['content_type'] === 'article') {
-            // Each edition keeps its first publication date as later revisions are released.
-            // Cada edição mantém a data da primeira publicação quando saem revisões posteriores.
-            $dates = $this->database->prepare(
-                "SELECT published_at FROM page_revisions WHERE page_id=:page AND language_code=:locale
-                 AND status='published' AND published_at IS NOT NULL ORDER BY julianday(published_at), number LIMIT 1"
-            );
-            $dates->execute(['page'=>$page['page_id'], 'locale'=>$page['language_code']]);
-            $page['first_published_at'] = $dates->fetchColumn() ?: null;
             $page['authors'] = (new AuthorDirectory($this->database))->byline($page['page_id']);
         }
 

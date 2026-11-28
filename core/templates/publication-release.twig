@@ -56,6 +56,17 @@
             <button type="submit">Salvar situação</button>
         </form>
     </section>
+    {# The review date tells readers when the content was last confirmed. It is never set by publishing alone.
+       A data de revisão informa ao leitor quando o conteúdo foi confirmado pela última vez. Publicar não a altera sozinho. #}
+    <section class="panel" id="revisao" aria-labelledby="editorial-review-heading">
+        <h2 id="editorial-review-heading">Revisão editorial</h2>
+        <p>Registre somente depois de conferir conteúdo, exemplos, referências e as três traduções publicadas.</p>
+        <p>{% if editorial_reviewed_at %}Última revisão: <time datetime="{{ editorial_reviewed_at }}">{{ editorial_reviewed_at|date('d/m/Y H:i T', site_timezone|default('UTC')) }}</time>{% else %}Nenhuma revisão editorial registrada.{% endif %}</p>
+        <form method="post" action="/admin/pages/{{ page_id }}/editorial-review">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <button type="submit">Registrar revisão editorial agora</button>
+        </form>
+    </section>
     {# The warning follows the article across languages and can be removed independently of its revisions.
        O alerta acompanha o artigo em todos os idiomas e pode ser retirado sem alterar suas revisões. #}
     {% if release.editions.pt.page.content_type == 'article' %}

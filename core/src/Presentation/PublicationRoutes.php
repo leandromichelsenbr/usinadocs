@@ -13,6 +13,7 @@ use Slim\Views\Twig;
 use UsinaDocs\Core\Authentication\Roles;
 use UsinaDocs\Core\Content\PageCovers;
 use UsinaDocs\Core\Content\PageAlerts;
+use UsinaDocs\Core\Content\PageEditorialReview;
 use UsinaDocs\Core\Content\PagePublicStatus;
 use UsinaDocs\Core\Content\PublicationBatch;
 use UsinaDocs\Core\Content\PublishedPageRepository;
@@ -30,8 +31,9 @@ final class PublicationRoutes
         MediaLibrary $media,
         PageAlerts $alerts,
         PagePublicStatus $status,
+        PageEditorialReview $reviews,
     ): void {
-        $display = static function (ResponseInterface $response, string $pageId, ?string $error = null) use ($twig, $batch, $media, $alerts, $status): ResponseInterface {
+        $display = static function (ResponseInterface $response, string $pageId, ?string $error = null) use ($twig, $batch, $media, $alerts, $status, $reviews): ResponseInterface {
             $release = $batch->preview($pageId);
             if ($release === null) {
                 return $response->withStatus(404);
@@ -43,6 +45,7 @@ final class PublicationRoutes
                 'images' => $media->all(),
                 'critical' => $alerts->isCritical($pageId),
                 'public_status' => $status->of($pageId),
+                'editorial_reviewed_at' => $reviews->of($pageId),
                 'error' => $error,
             ])->withHeader('Cache-Control', 'no-store');
         };
@@ -104,6 +107,20 @@ final class PublicationRoutes
             $status->set($args['id'], $value);
 
             return $response->withHeader('Location', '/admin/pages/'.$args['id'].'/release#situacao')->withStatus(303);
+        });
+
+        // Recording a review is a deliberate editorial claim. The server sets the time, so a form cannot backdate it.
+        // Registrar uma revisão é uma afirmação editorial deliberada. O servidor define o horário, então um formulário não pode retroagi-lo.
+        $app->post('/admin/pages/{id}/editorial-review', static function ($request, $response, array $args) use ($reviews, $batch, $display) {
+            if (!self::authorizedPost($request)) return $response->withStatus(403);
+            if ($batch->preview($args['id']) === null) return $response->withStatus(404);
+            try {
+                $reviews->record($args['id']);
+            } catch (InvalidArgumentException $error) {
+                return $display($response->withStatus(422), $args['id'], $error->getMessage());
+            }
+
+            return $response->withHeader('Location', '/admin/pages/'.$args['id'].'/release#revisao')->withStatus(303);
         });
 
         $app->post('/admin/pages/{id}/cover', static function ($request, $response, array $args) use ($batch, $covers, $display) {

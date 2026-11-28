@@ -18,7 +18,7 @@ Delivered in the previous cycle: visual revision history with comparison and res
 The [AdvPL Guide feature plan](advpl-guide-feature-plan.md) compares the core with `advpl.usinabr.com.br` and proposes 22 items in four waves. On 2026-11-28, Wave 1 was approved to run before the first Alpha, detailing items 3 and 4 of this cycle:
 
 - [x] P1 ([#81](https://github.com/leandromichelsenbr/usinadocs/issues/81)) public page status (published, under review, coming soon);
-- [ ] P2 ([#82](https://github.com/leandromichelsenbr/usinadocs/issues/82)) public creation and review dates;
+- [x] P2 ([#82](https://github.com/leandromichelsenbr/usinadocs/issues/82)) public creation and review dates;
 - [ ] P3 ([#83](https://github.com/leandromichelsenbr/usinadocs/issues/83)) per-page evidence record;
 - [ ] P4 ([#84](https://github.com/leandromichelsenbr/usinadocs/issues/84)) localized code-example artifact;
 - [ ] P5 ([#85](https://github.com/leandromichelsenbr/usinadocs/issues/85)) representative technical models;
