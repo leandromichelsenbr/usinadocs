@@ -63,6 +63,9 @@
         .quiz-feedback.is-correct { color: light-dark(#096b2e, #96e6ad); }
         .quiz-feedback.is-wrong { color: light-dark(#8b1f2d, #ffa9b4); }
         .notice { border-left: 4px solid light-dark(#1264a3, #7fc7ff); padding: .75rem 1rem; }
+        /* Amber marks caution for pages under review; the visible label carries the meaning.
+           Âmbar indica cautela em páginas em revisão; o rótulo visível carrega o significado. */
+        .public-status-review { border-left-color: light-dark(#9a5b00, #f2c14e); }
         .reader-tools { display: grid; gap: .7rem; justify-items: end; }
         @media (max-width: 38rem) { header { flex-wrap: wrap; } .reader-tools { justify-items: start; } }
         .editorial-media { margin: 0; }
@@ -112,6 +115,7 @@
     <article lang="{{ page.language_code }}">
         <h1>{{ page.title }}</h1>
         {% if page.summary %}<p class="summary">{{ page.summary }}</p>{% endif %}
+        {% include 'page-public-status.twig' with {status: page.public_status|default('published'), language: page.language_code} only %}
         {% if page.content_type == 'article' %}{% include 'article-byline.twig' %}{% endif %}
         {# Both the article and its preview show the hashtags attached to the revision.
            Tanto a matéria como sua prévia mostram as hashtags associadas à revisão. #}

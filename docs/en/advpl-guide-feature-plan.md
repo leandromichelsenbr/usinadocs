@@ -1,6 +1,6 @@
 # Feature plan from the AdvPL Guide
 
-> **Status: proposal for review and decision.** Nothing in this document is implemented or approved. The full plan, with the feature comparison and acceptance criteria, is maintained in Portuguese: [Plano de recursos a partir do AdvPL Guia](../pt-BR/plano-recursos-advpl-guia.md).
+> **Status: partially approved on 2026-11-28.** Wave 1 is approved to run before the first Alpha; waves 2 to 4 remain proposals. The full plan, with the feature comparison and acceptance criteria, is maintained in Portuguese: [Plano de recursos a partir do AdvPL Guia](../pt-BR/plano-recursos-advpl-guia.md).
 
 Survey of 2026-11-28 comparing the Usina Docs `core/` (after PR #79) with the `advpl-usinabr-site` repository that serves `advpl.usinabr.com.br`.
 
@@ -17,6 +17,8 @@ The AdvPL Guide already offers, and the core does not yet have: a public page st
 
 AdvPL-specific features (emulator, ads, paid downloads, TDN/Protheus editorial rules) stay outside the core.
 
-## Decisions needed
+## Decisions
 
-Wave order, the public status set, the search engine (SQLite FTS5 recommended), whether participation is a core module or an extension, whether the importer stays outside the core, and whether the free course moves ahead of Phase 5.
+Recorded on 2026-11-28: Wave 1 (P1–P7) runs in full before the first Alpha, starting with P1, with one GitHub issue per proposal; public search uses SQLite FTS5 in the core; the request queue, external support and demand-driven priority (P14–P16) are an extension outside the core.
+
+Still open: whether the public status set (P1) becomes configurable per site (the first implementation uses three fixed states), whether the importer stays outside the core, and whether the free course moves ahead of Phase 5.

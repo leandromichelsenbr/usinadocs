@@ -13,9 +13,19 @@ Entregue no ciclo anterior: historico visual de revisoes com comparacao e restau
 5. instalacao de homologacao isolada para o primeiro ensaio de migracao;
 6. testes de atualizacao de banco, backup e restauracao antes da primeira Alpha.
 
-### Proposta em avaliacao: recursos herdados do AdvPL Guia
+### Recursos herdados do AdvPL Guia (Onda 1 aprovada)
 
-O [Plano de recursos a partir do AdvPL Guia](plano-recursos-advpl-guia.md) compara o nucleo com o site `advpl.usinabr.com.br` e propoe 22 itens em quatro ondas. A proposta ainda nao foi aprovada; os itens acima permanecem como o ciclo vigente ate a decisao. A Onda 1 detalha os itens 3 e 4 deste ciclo: situacao publica da pagina (publicada, em revisao, em breve), datas publicas de criacao e revisao, registro de evidencia, artefato de exemplo de codigo localizado, modelos tecnicos representativos, SEO completo e importador do AdvPL Guia.
+O [Plano de recursos a partir do AdvPL Guia](plano-recursos-advpl-guia.md) compara o nucleo com o site `advpl.usinabr.com.br` e propoe 22 itens em quatro ondas. Em 28/11/2026 foi aprovada a execucao da Onda 1 antes da primeira Alpha, detalhando os itens 3 e 4 deste ciclo:
+
+- [x] P1 ([#81](https://github.com/leandromichelsenbr/usinadocs/issues/81)) situacao publica da pagina (publicada, em revisao, em breve);
+- [ ] P2 ([#82](https://github.com/leandromichelsenbr/usinadocs/issues/82)) datas publicas de criacao e revisao;
+- [ ] P3 ([#83](https://github.com/leandromichelsenbr/usinadocs/issues/83)) registro de evidencia por pagina;
+- [ ] P4 ([#84](https://github.com/leandromichelsenbr/usinadocs/issues/84)) artefato de exemplo de codigo localizado;
+- [ ] P5 ([#85](https://github.com/leandromichelsenbr/usinadocs/issues/85)) modelos tecnicos representativos;
+- [ ] P6 ([#86](https://github.com/leandromichelsenbr/usinadocs/issues/86)) SEO completo (JSON-LD e `x-default`);
+- [ ] P7 ([#87](https://github.com/leandromichelsenbr/usinadocs/issues/87)) importador do AdvPL Guia e inventario de URLs.
+
+Tambem decidido: a pesquisa publica usara SQLite FTS5, e pautas, apoio externo e prioridade por demanda ficam como extensao fora do nucleo. As Ondas 2 a 4 continuam como proposta.
 
 ## Fase 0 - Fundacao do projeto
 

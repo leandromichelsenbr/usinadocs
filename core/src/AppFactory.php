@@ -27,6 +27,7 @@ use UsinaDocs\Core\Content\ReusableArtifactService;
 use UsinaDocs\Core\Content\ContentPackageService;
 use UsinaDocs\Core\Content\PageCovers;
 use UsinaDocs\Core\Content\PageAlerts;
+use UsinaDocs\Core\Content\PagePublicStatus;
 use UsinaDocs\Core\Content\AuthorDirectory;
 use UsinaDocs\Core\Content\ArticleEngagement;
 use UsinaDocs\Core\Content\LegalDocuments;
@@ -156,7 +157,7 @@ final class AppFactory
         if ($publicOrigin !== null) {
             SitemapRoutes::register($app, $twig, new Sitemap($database, $news !== null), $publicOrigin);
         }
-        PublicationRoutes::register($app, $twig, new PublicationBatch($database, $editorial, $repository, $covers), $repository, $covers, $media, new PageAlerts($database));
+        PublicationRoutes::register($app, $twig, new PublicationBatch($database, $editorial, $repository, $covers), $repository, $covers, $media, new PageAlerts($database), new PagePublicStatus($database));
         EditorialMaintenanceRoutes::register($app, $twig, $editorial, new EditorialMaintenance($database));
         // Use the same directory for section management and article classification.
         // Usa o mesmo cadastro para gerenciar editorias e classificar artigos.

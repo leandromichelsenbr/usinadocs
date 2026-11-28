@@ -1,0 +1,18 @@
+{# Tell readers how far they can rely on the page. The text states the meaning, so color is only a reinforcement.
+   Informa ao leitor quanto pode confiar na página. O texto expressa o significado; a cor é apenas um reforço. #}
+{% set public_status_copy = {
+    review: {
+        pt: ['Em revisão', 'Este conteúdo pode ser utilizado, mas ainda aguarda confirmação técnica. Use-o com cautela.'],
+        en: ['Under review', 'This content is usable but still awaits technical confirmation. Use it with caution.'],
+        es: ['En revisión', 'Este contenido se puede utilizar, pero todavía espera confirmación técnica. Úselo con precaución.']
+    },
+    soon: {
+        pt: ['Em breve', 'Este assunto está planejado. A página ainda não é uma referência completa.'],
+        en: ['Coming soon', 'This subject is planned. The page is not yet a complete reference.'],
+        es: ['Próximamente', 'Este tema está planificado. La página todavía no es una referencia completa.']
+    }
+} %}
+{% if status in ['review', 'soon'] %}
+    {% set text = public_status_copy[status][language]|default(public_status_copy[status].pt) %}
+    <p class="notice public-status public-status-{{ status }}" role="note"><strong>{{ text[0] }}.</strong> {{ text[1] }}</p>
+{% endif %}

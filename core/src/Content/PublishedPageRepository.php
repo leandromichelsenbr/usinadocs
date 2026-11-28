@@ -64,6 +64,10 @@ final class PublishedPageRepository
 
     private function withBlocks(array $page): array
     {
+        // Public pages and editorial previews show the same status notice, so editors see what readers will see.
+        // Páginas públicas e prévias editoriais mostram o mesmo aviso de situação, para o editor ver o que o leitor verá.
+        $page['public_status'] = (new PagePublicStatus($this->database))->of((string) $page['page_id']);
+
         if ($page['content_type'] === 'article') {
             // Each edition keeps its first publication date as later revisions are released.
             // Cada edição mantém a data da primeira publicação quando saem revisões posteriores.
