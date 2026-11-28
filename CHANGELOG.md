@@ -18,6 +18,7 @@ The project intends to use semantic versioning as it evolves toward its first st
 
 ### Added
 
+- Representative technical models: a new "function or command" type, plus class and entry-point models rebuilt from the AdvPL Guide fields, with structured blocks for syntax and return, parameters (required shown as text), collapsible class methods with stable anchors, notes/practices/pitfalls lists and related pages; empty blocks are hidden from readers, a blank required artifact no longer unlocks publication, older databases get the widened content-type constraint automatically, and existing installations keep their published model history (#85).
 - Code examples with server-side highlighting that does not rely on color alone, a language label, an accessible copy button, an optional expected result and a result image loaded on demand; each language edition keeps its own localized code, and the result image travels in content packages (#84).
 - Per-page evidence record (sources, checks kept apart as reading, build, execution or other, and pending work), private by default, with an optional per-content-type requirement that keeps incomplete pages created after it under review (older pages are not affected); it travels in content packages (#83).
 - Public creation and editorial review dates on every content type: creation comes from the first published revision, and the review date changes only when an editor records a review on the release screen; both travel in content packages (#82).
@@ -46,6 +47,7 @@ The project intends to use semantic versioning as it evolves toward its first st
 
 ### Changed
 
+- Spanish reader copy for the code-example controls, which had been placed in the Portuguese list.
 - Recorded the Wave 1 decisions of the AdvPL Guide feature plan (Wave 1 before Alpha, SQLite FTS5 search, participation as an extension) and linked issues #81–#87 from the roadmaps.
 - Added a proposed feature plan derived from the AdvPL Guide (Portuguese plan with an English summary) and linked it from the roadmaps as a proposal under review.
 - README and roadmaps now describe the features already in the core and drop delivered items from the next development cycle.

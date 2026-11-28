@@ -118,10 +118,27 @@ final class PublishedPageRepository
                     }
                     if($block['type']==='diagram'){$data['nodes']=is_array($data['nodes']??null)?$data['nodes']:array_values(array_filter(preg_split('/\R/',(string)($data['nodes_text']??''))?:[]));$data['edges']=is_array($data['edges']??null)?$data['edges']:array_values(array_filter(preg_split('/\R/',(string)($data['edges_text']??''))?:[]));}
                     if($block['type']==='quiz'&&!isset($data['options'])&&isset($data['options_text']))$data['options']=array_values(array_filter(preg_split('/\R/',(string)$data['options_text'])?:[]));
+                    if (in_array($block['type'], TechnicalBlocks::TYPES, true)) {
+                        // Technical blocks are normalized at the public boundary too, since packages may bypass the editor.
+                        // Blocos técnicos também são normalizados na saída pública, pois pacotes podem passar fora do editor.
+                        $data = TechnicalBlocks::normalize($block['type'], $data);
+                    }
                     return ['id'=>$block['id'],'type'=>$block['type'],'position'=>(int)$block['position'],'data'=>$data];
                 },
                 $blocksStatement->fetchAll(PDO::FETCH_ASSOC)
             );
+            // Empty optional blocks are hidden from readers instead of showing an empty frame or heading.
+            // Blocos opcionais vazios ficam ocultos para o leitor, em vez de mostrar um quadro ou título vazio.
+            $page['blocks'] = array_values(array_filter($page['blocks'], static fn (array $block): bool => !TechnicalBlocks::isEmpty($block['type'], $block['data'])));
+            // Each method gets a stable anchor, unique within the page, so a link can open the collapsed entry.
+            // Cada método recebe uma âncora estável e única na página, para que um link abra a entrada recolhida.
+            $anchors = [];
+            foreach ($page['blocks'] as &$block) {
+                if ($block['type'] === 'method') {
+                    $block['data']['anchor'] = TechnicalBlocks::anchor($block['data']['name'], $anchors);
+                }
+            }
+            unset($block);
         } catch (JsonException $exception) {
             throw new \RuntimeException('A published block contains invalid JSON.', 0, $exception);
         }

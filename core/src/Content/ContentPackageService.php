@@ -13,7 +13,7 @@ final class ContentPackageService
     private const VERSION='0.1';
     private const LANGUAGES=['pt'=>'pt-BR','en'=>'en','es'=>'es'];
 
-    private const TYPES = ['reference', 'article', 'lesson', 'class', 'entry_point'];
+    private const TYPES = EditorialService::CONTENT_TYPES;
 
     public function __construct(private readonly PDO $db, private readonly ?MediaLibrary $media = null) {}
 
@@ -228,7 +228,7 @@ final class ContentPackageService
         // Reconhece o mesmo bloco de vídeo nos pacotes portáveis e na renderização pública.
         // Hashtags are revision data, so the ordinary block export/import round-trips them.
         // Hashtags são dados da revisão, por isso são preservadas na exportação e importação dos blocos.
-        $prefix=dirname($path).'/revisions/';$revisions=0;foreach($files as $revisionPath=>$content)if(str_starts_with($revisionPath,$prefix)&&str_ends_with($revisionPath,'.json')){try{$revision=json_decode($content,true,512,JSON_THROW_ON_ERROR);}catch(\Throwable){$result['errors'][]='Revisão com JSON inválido: '.$revisionPath;continue;}$revisions++;foreach((array)($revision['blocks']??[])as$block)if(!in_array((string)($block['type']??''),['heading','text','code','table','diagram','quiz','image','youtube','media','reference','citation','notice','callout','procedure_step','checklist','assessment','reusable_artifact',ArticleTags::BLOCK],true)){$result['summary']['unknown_blocks']++;$result['warnings'][]='Tipo de bloco desconhecido: '.(string)($block['type']??'');}}
+        $prefix=dirname($path).'/revisions/';$revisions=0;foreach($files as $revisionPath=>$content)if(str_starts_with($revisionPath,$prefix)&&str_ends_with($revisionPath,'.json')){try{$revision=json_decode($content,true,512,JSON_THROW_ON_ERROR);}catch(\Throwable){$result['errors'][]='Revisão com JSON inválido: '.$revisionPath;continue;}$revisions++;foreach((array)($revision['blocks']??[])as$block)if(!in_array((string)($block['type']??''),['heading','text','code','table','diagram','quiz','image','youtube','media','reference','citation','notice','callout','procedure_step','checklist','assessment','reusable_artifact',ArticleTags::BLOCK,...TechnicalBlocks::TYPES],true)){$result['summary']['unknown_blocks']++;$result['warnings'][]='Tipo de bloco desconhecido: '.(string)($block['type']??'');}}
         $result['summary']['revisions']+=$revisions;$result['pages'][]=['id'=>$id,'action'=>$action,'localizations'=>$slugs,'revisions'=>$revisions];
     }
 

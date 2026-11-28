@@ -1,0 +1,46 @@
+{# Technical blocks (P5): syntax and return, parameters, collapsible methods, labelled lists and related pages.
+   Labels follow the edition's language, like the bibliography, because they are part of the content.
+   "Required" is always written as text, so meaning never depends on color.
+   Blocos técnicos (P5): sintaxe e retorno, parâmetros, métodos recolhíveis, listas nomeadas e páginas relacionadas.
+   Os rótulos seguem o idioma da edição, como a bibliografia, porque fazem parte do conteúdo.
+   "Obrigatório" é sempre escrito em texto, para que o significado nunca dependa de cor. #}
+{% set t = {
+    pt: {syntax: 'Sintaxe', returns: 'Retorno', parameters: 'Parâmetros', name: 'Nome', type: 'Tipo', required: 'Obrigatório', description: 'Descrição', yes: 'Sim', no: 'Não', related: 'Páginas relacionadas',
+         notes: 'Observações', practices: 'Boas práticas', pitfalls: 'Armadilhas'},
+    en: {syntax: 'Syntax', returns: 'Returns', parameters: 'Parameters', name: 'Name', type: 'Type', required: 'Required', description: 'Description', yes: 'Yes', no: 'No', related: 'Related pages',
+         notes: 'Notes', practices: 'Good practices', pitfalls: 'Pitfalls'},
+    es: {syntax: 'Sintaxis', returns: 'Retorno', parameters: 'Parámetros', name: 'Nombre', type: 'Tipo', required: 'Obligatorio', description: 'Descripción', yes: 'Sí', no: 'No', related: 'Páginas relacionadas',
+         notes: 'Observaciones', practices: 'Buenas prácticas', pitfalls: 'Trampas comunes'}
+}[language]|default({}) %}
+{% macro parameter_table(items, t) %}
+    <div class="table-wrap"><table class="parameter-table">
+        <thead><tr><th scope="col">{{ t.name }}</th><th scope="col">{{ t.type }}</th><th scope="col">{{ t.required }}</th><th scope="col">{{ t.description }}</th></tr></thead>
+        <tbody>{% for item in items %}<tr><th scope="row"><code>{{ item.name }}</code></th><td>{{ item.type }}</td><td>{{ item.required ? t.yes : t.no }}</td><td>{{ item.description }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+{% endmacro %}
+{% set data = block.data %}
+{% if block.type == 'signature' %}
+    <h2>{{ t.syntax }}</h2>
+    <pre class="signature"><code>{{ data.signature|highlight_code(data.language) }}</code></pre>
+    {% if data.returns %}<p class="signature-returns"><strong>{{ t.returns }}:</strong> {{ data.returns }}</p>{% endif %}
+{% elseif block.type == 'parameters' %}
+    <h2>{{ data.title ?: t.parameters }}</h2>
+    {{ _self.parameter_table(data.items, t) }}
+{% elseif block.type == 'method' %}
+    {# Methods start collapsed so long classes stay scannable; a link to the anchor opens the entry.
+       Os métodos começam recolhidos para que classes longas continuem fáceis de percorrer; um link para a âncora abre a entrada. #}
+    <details class="method" id="{{ data.anchor }}">
+        <summary><code>{{ data.name }}</code></summary>
+        {% if data.signature %}<pre class="signature"><code>{{ data.signature|highlight_code(data.language) }}</code></pre>{% endif %}
+        {% if data.description %}<p>{{ data.description }}</p>{% endif %}
+        {% if data.parameters %}<h3>{{ t.parameters }}</h3>{{ _self.parameter_table(data.parameters, t) }}{% endif %}
+        {% if data.returns %}<p class="signature-returns"><strong>{{ t.returns }}:</strong> {{ data.returns }}</p>{% endif %}
+    </details>
+{% elseif block.type == 'list' %}
+    {% set list_title = data.title ?: (data.style != 'plain' ? t[data.style] : '') %}
+    {% if list_title %}<h2>{{ list_title }}</h2>{% endif %}
+    <ul class="technical-list technical-list-{{ data.style }}">{% for item in data.items %}<li>{{ item }}</li>{% endfor %}</ul>
+{% elseif block.type == 'related' %}
+    <h2>{{ data.title ?: t.related }}</h2>
+    <ul class="related-pages">{% for item in data.items %}<li><a href="{{ item.url }}">{{ item.title }}</a>{% if item.kind %} <span class="related-kind">({{ item.kind }})</span>{% endif %}</li>{% endfor %}</ul>
+{% endif %}
