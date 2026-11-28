@@ -28,6 +28,7 @@ use UsinaDocs\Core\Content\ContentPackageService;
 use UsinaDocs\Core\Content\PageCovers;
 use UsinaDocs\Core\Content\PageAlerts;
 use UsinaDocs\Core\Content\PageEditorialReview;
+use UsinaDocs\Core\Content\PageEvidence;
 use UsinaDocs\Core\Content\PagePublicStatus;
 use UsinaDocs\Core\Content\AuthorDirectory;
 use UsinaDocs\Core\Content\ArticleEngagement;
@@ -158,7 +159,7 @@ final class AppFactory
         if ($publicOrigin !== null) {
             SitemapRoutes::register($app, $twig, new Sitemap($database, $news !== null), $publicOrigin);
         }
-        PublicationRoutes::register($app, $twig, new PublicationBatch($database, $editorial, $repository, $covers), $repository, $covers, $media, new PageAlerts($database), new PagePublicStatus($database), new PageEditorialReview($database));
+        PublicationRoutes::register($app, $twig, new PublicationBatch($database, $editorial, $repository, $covers), $repository, $covers, $media, new PageAlerts($database), new PagePublicStatus($database), new PageEditorialReview($database), new PageEvidence($database));
         EditorialMaintenanceRoutes::register($app, $twig, $editorial, new EditorialMaintenance($database));
         // Use the same directory for section management and article classification.
         // Usa o mesmo cadastro para gerenciar editorias e classificar artigos.
@@ -350,7 +351,20 @@ final class AppFactory
         $app->post('/admin/packages/preview', static function (ServerRequestInterface $request,ResponseInterface $response) use ($twig,$packages) {if(!Roles::canEdit($_SESSION['user'] ?? null))return$response->withHeader('Location','/login')->withStatus(302);$file=$request->getUploadedFiles()['package']??null;if($file===null||$file->getError()!==UPLOAD_ERR_OK)return$twig->render($response,'packages.twig',['error'=>'Selecione um pacote ZIP válido.'])->withStatus(422);$content=(string)$file->getStream()->getContents();$preview=$packages->preview($content);$token=null;if($preview['valid']&&$preview['summary']['slug_conflicts']===0&&$preview['summary']['route_changes']===0&&$preview['summary']['unknown_blocks']===0){$token=bin2hex(random_bytes(16));$path=tempnam(sys_get_temp_dir(),'usinadocs-import-');if($path!==false){file_put_contents($path,$content);$_SESSION['package_previews'][$token]=$path;}}return$twig->render($response,'packages.twig',['preview'=>$preview,'filename'=>$file->getClientFilename(),'token'=>$token]);});
         $app->post('/admin/packages/import', static function (ServerRequestInterface $request,ResponseInterface $response) use ($twig,$packages) {if(!Roles::canEdit($_SESSION['user'] ?? null))return$response->withHeader('Location','/login')->withStatus(302);$data=(array)$request->getParsedBody();$token=(string)($data['token']??'');$strategy=(string)($data['strategy']??'create_only');$path=$_SESSION['package_previews'][$token]??null;unset($_SESSION['package_previews'][$token]);$resolved=is_string($path)?realpath($path):false;$temporary=realpath(sys_get_temp_dir());if($resolved===false||$temporary===false||!str_starts_with($resolved,$temporary.DIRECTORY_SEPARATOR)||!is_file($resolved))return$twig->render($response,'packages.twig',['error'=>'A prévia expirou. Envie o pacote novamente.'])->withStatus(422);try{$result=$packages->import((string)file_get_contents($resolved),$strategy);}finally{@unlink($resolved);}return$twig->render($response,'packages.twig',['result'=>$result]);});
         $app->get('/admin/pages/{id}/export', static function ($request,$response,array $a) use ($packages) {if(!Roles::canEdit($_SESSION['user'] ?? null))return$response->withHeader('Location','/login')->withStatus(302);$package=$packages->exportPublishedPage($a['id']);if($package===null)return$response->withStatus(404);$response->getBody()->write($package['content']);return$response->withHeader('Content-Type','application/zip')->withHeader('Content-Disposition','attachment; filename="'.$package['filename'].'"')->withHeader('Content-Length',(string)strlen($package['content']));});
-        $app->get('/admin/models', static function ($request,$response) use ($twig,$editorial) {if(!Roles::canEdit($_SESSION['user'] ?? null))return$response->withHeader('Location','/login')->withStatus(302);return$twig->render($response,'models.twig',['models'=>$editorial->editorialModels()]);});
+        $app->get('/admin/models', static function ($request,$response) use ($twig,$editorial) {if(!Roles::canEdit($_SESSION['user'] ?? null))return$response->withHeader('Location','/login')->withStatus(302);return$twig->render($response,'models.twig',['models'=>$editorial->editorialModels(),'evidence_types'=>(new PageEvidence($database))->requiredTypes()]);});
+        // EN: Requiring evidence is a rule of the content type, so it lives beside the models, not on each page.
+        // PT: Exigir evidência é uma regra do tipo de conteúdo, por isso fica junto dos modelos, e não em cada página.
+        $app->post('/admin/models/{id}/evidence-requirement', static function (ServerRequestInterface $request, ResponseInterface $response, array $arguments) use ($database) {
+            if (!Roles::canEdit($_SESSION['user'] ?? null)) return $response->withStatus(403);
+            $type = $database->prepare('SELECT content_type FROM editorial_models WHERE id = ?');
+            $type->execute([$arguments['id']]);
+            $contentType = $type->fetchColumn();
+            if (!is_string($contentType)) return $response->withStatus(404);
+            $required = ((array) $request->getParsedBody())['required'] ?? null;
+            if (!in_array($required, ['0', '1'], true)) return $response->withStatus(422);
+            (new PageEvidence($database))->setRequired($contentType, $required === '1');
+            return $response->withHeader('Location', '/admin/models')->withStatus(303);
+        });
         $app->get('/admin/models/new', static function ($request,$response) use ($twig) {if(!Roles::canEdit($_SESSION['user'] ?? null))return$response->withHeader('Location','/login')->withStatus(302);return$twig->render($response,'model-form.twig',['artifacts'=>[['type'=>'text','label'=>'Texto','required'=>true]]]);});
         $app->post('/admin/models', static function (ServerRequestInterface $request,ResponseInterface $response) use ($editorial) {if(!Roles::canEdit($_SESSION['user'] ?? null))return$response->withHeader('Location','/login')->withStatus(302);$data=(array)$request->getParsedBody();$artifacts=json_decode((string)($data['artifacts_json']??'[]'),true);$id=$editorial->createEditorialModel((string)($data['content_type']??''),trim((string)($data['label']??'')),trim((string)($data['description']??'')),is_array($artifacts)?$artifacts:[]);return$response->withHeader('Location','/admin/models/'.$id.'/edit')->withStatus(302);});
         $app->post('/admin/models/{id}/revisions', static function ($request,$response,array $arguments) use ($editorial) {if(!Roles::canEdit($_SESSION['user'] ?? null))return$response->withHeader('Location','/login')->withStatus(302);$editorial->createEditorialModelRevision($arguments['id']);return$response->withHeader('Location','/admin/models/'.$arguments['id'].'/edit')->withStatus(302);});

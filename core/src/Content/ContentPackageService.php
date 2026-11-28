@@ -25,7 +25,7 @@ final class ContentPackageService
         $localizations->execute(['page'=>$pageId]);$published=$localizations->fetchAll(PDO::FETCH_ASSOC);if($published===[])return null;
         $folder=$this->safeFolder($pageId);$files=[];$pageLocalizations=[];$imageIds=[];
         foreach($published as $revision){$language=self::LANGUAGES[$revision['language_code']]??$revision['language_code'];$pageLocalizations[]=['language'=>$language,'slug'=>$revision['slug'],'published_revision_id'=>$revision['revision_id']];$blocks=$this->db->prepare('SELECT id,type,position,data FROM blocks WHERE page_revision_id=:revision ORDER BY position');$blocks->execute(['revision'=>$revision['revision_id']]);$blockRows=array_map(static fn(array $block):array=>['id'=>$block['id'],'type'=>$block['type'],'position'=>(int)$block['position'],'data'=>json_decode($block['data'],true,512,JSON_THROW_ON_ERROR)],$blocks->fetchAll(PDO::FETCH_ASSOC));$imageIds=array_merge($imageIds,PackageImages::ids($page,$blockRows));$revisionDocument=['id'=>$revision['revision_id'],'page_id'=>$pageId,'language'=>$language,'number'=>(int)$revision['number'],'status'=>'published','title'=>$revision['title'],'summary'=>$revision['summary'],'created_at'=>$revision['created_at'],'published_at'=>$revision['published_at'],'blocks'=>$blockRows,'references'=>[]];$path=sprintf('pages/%s/revisions/%04d.%s.json',$folder,(int)$revision['number'],$language);$files[$path]=$this->json($revisionDocument);}
-        $pagePath='pages/'.$folder.'/page.json';$files[$pagePath]=$this->json(['id'=>$pageId,'site_id'=>$page['site_id'],'created_at'=>$page['created_at'],'updated_at'=>$page['updated_at'],'localizations'=>$pageLocalizations,'content_type'=>$page['content_type']??'reference','cover_media_id'=>$page['cover_media_id'],'public_status'=>(new PagePublicStatus($this->db))->of($pageId),'editorial_reviewed_at'=>(new PageEditorialReview($this->db))->of($pageId)]);
+        $pagePath='pages/'.$folder.'/page.json';$files[$pagePath]=$this->json(['id'=>$pageId,'site_id'=>$page['site_id'],'created_at'=>$page['created_at'],'updated_at'=>$page['updated_at'],'localizations'=>$pageLocalizations,'content_type'=>$page['content_type']??'reference','cover_media_id'=>$page['cover_media_id'],'public_status'=>(new PagePublicStatus($this->db))->of($pageId),'editorial_reviewed_at'=>(new PageEditorialReview($this->db))->of($pageId),'evidence'=>$this->portableEvidence($pageId)]);
         // Put the binaries in the same integrity inventory as the revision documents.
         // Coloca os arquivos de imagem no mesmo inventário de integridade dos documentos de revisão.
         $assets = [];
@@ -154,6 +154,15 @@ final class ContentPackageService
         return PackageImages::ids($page, $blocks);
     }
 
+    private function portableEvidence(string $pageId): ?array
+    {
+        $evidence = (new PageEvidence($this->db))->of($pageId);
+        if ($evidence === null) return null;
+        unset($evidence['updated_at']);
+
+        return $evidence;
+    }
+
     private function applyPageMetadata(array $page): void
     {
         // A legacy package can update the text without resetting its destination's type or cover.
@@ -169,6 +178,12 @@ final class ContentPackageService
         }
         // The review date travels as recorded; null clears it. Older packages omit the key and keep the destination's date.
         // A data de revisão viaja como foi registrada; null a remove. Pacotes antigos omitem a chave e preservam a data do destino.
+        // Evidence travels without its local update time; null clears it, a missing key keeps the destination's record.
+        // A evidência viaja sem o horário local de atualização; null a remove, a chave ausente preserva o registro do destino.
+        if (array_key_exists('evidence', $page)) {
+            $evidence = new PageEvidence($this->db);
+            is_array($page['evidence']) ? $evidence->save((string) $page['id'], $page['evidence']) : $evidence->clear((string) $page['id']);
+        }
         if (array_key_exists('editorial_reviewed_at', $page)) {
             $reviews = new PageEditorialReview($this->db);
             $page['editorial_reviewed_at'] === null
@@ -193,6 +208,14 @@ final class ContentPackageService
         }
         if (array_key_exists('public_status', $page) && !PagePublicStatus::isValid($page['public_status'])) {
             $result['errors'][] = 'Situação pública inválida: '.$path;
+        }
+        if (isset($page['evidence'])) {
+            try {
+                if (!is_array($page['evidence'])) throw new \InvalidArgumentException('formato inválido');
+                PageEvidence::normalize($page['evidence']);
+            } catch (\InvalidArgumentException $error) {
+                $result['errors'][] = 'Evidência inválida em '.$path.': '.$error->getMessage();
+            }
         }
         if (isset($page['editorial_reviewed_at']) && !PageEditorialReview::isTimestamp($page['editorial_reviewed_at'])) {
             $result['errors'][] = 'Data de revisão editorial inválida: '.$path;

@@ -66,7 +66,10 @@ final class PublishedPageRepository
     {
         // Public pages and editorial previews show the same status notice, so editors see what readers will see.
         // Páginas públicas e prévias editoriais mostram o mesmo aviso de situação, para o editor ver o que o leitor verá.
-        $page['public_status'] = (new PagePublicStatus($this->database))->of((string) $page['page_id']);
+        $page['public_status'] = (new PageEvidence($this->database))->effectiveStatus(
+            (string) $page['page_id'],
+            (new PagePublicStatus($this->database))->of((string) $page['page_id'])
+        );
 
         // Each edition keeps its first publication date as later revisions are released. Every content type
         // now shows it as the public creation date, which cannot be overwritten because published revisions are immutable.
@@ -79,6 +82,9 @@ final class PublishedPageRepository
         $dates->execute(['page'=>$page['page_id'], 'locale'=>$page['language_code']]);
         $page['first_published_at'] = $dates->fetchColumn() ?: null;
         $page['editorial_reviewed_at'] = (new PageEditorialReview($this->database))->of((string) $page['page_id']);
+        // The template decides visibility from the record's own "public" flag, so private notes never reach readers.
+        // O template decide a visibilidade pelo indicador "public" do próprio registro, para notas privadas não chegarem ao leitor.
+        $page['evidence'] = (new PageEvidence($this->database))->of((string) $page['page_id']);
 
         if ($page['content_type'] === 'article') {
             $page['authors'] = (new AuthorDirectory($this->database))->byline($page['page_id']);

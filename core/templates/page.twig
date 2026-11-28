@@ -78,6 +78,9 @@
         .reference-list { padding-inline-start: 1.4rem; }
         .reference-list li { margin-block: .55rem; overflow-wrap: anywhere; }
         .reference-list a { color: light-dark(#1264a3, #7fc7ff); }
+        .page-evidence { border-top: 1px solid light-dark(#c7d2e5, #32435d); margin-top: 2rem; padding-top: 1rem; }
+        .page-evidence summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+        .page-evidence h2 { font-size: 1rem; }
         /* Keep comments readable across themes and prevent long strings from widening the article.
            Mantém os comentários legíveis nos temas e impede que textos longos alarguem o artigo. */
         .article-comments { border-top: 1px solid light-dark(#c7d2e5, #32435d); margin-top: 3rem; }
@@ -184,6 +187,7 @@
             </section>
         {% endfor %}
         {% include 'page-references.twig' with {blocks: page.blocks, language: page.language_code} only %}
+        {% include 'page-evidence.twig' with {evidence: page.evidence|default(null), language: page.language_code} only %}
     </article>
     {% if engagement %}{% include 'article-comments.twig' %}{% endif %}
     {# Use the shared public footer on reader and sign-in screens.
