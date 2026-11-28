@@ -145,11 +145,11 @@ Sem estes itens, as páginas do AdvPL Guia perderiam informação ao serem impor
 1. **Ordem das ondas:** a Onda 1 (P1–P7) é executada inteira antes da primeira Alpha, começando por P1. Cada proposta tem sua issue no GitHub.
 2. **Pesquisa (P8):** usar SQLite FTS5 no núcleo, sem serviço externo.
 3. **Participação (P14–P16):** pautas, apoio externo e prioridade por demanda ficam como **extensão**, fora do núcleo, para mantê-lo enxuto. O núcleo pode oferecer apenas os pontos de extensão necessários.
+4. **Importador (P7):** ferramenta temporária fora do núcleo, em `tools/advpl-guide-importer/`, que gera pacotes 0.1 e o inventário de URLs. O núcleo continua conhecendo apenas pacotes.
 
 ### Ainda em aberto
 
-4. **Situação pública (P1):** três estados fixos (`published`, `review`, `soon`) ou conjunto configurável por site. A primeira implementação adota os três estados fixos, que podem ser ampliados depois sem quebrar dados.
-5. **Importador (P7):** ferramenta temporária fora do núcleo (recomendado) ou importador permanente de fontes PHP.
+5. **Situação pública (P1):** três estados fixos (`published`, `review`, `soon`) ou conjunto configurável por site. A primeira implementação adota os três estados fixos, que podem ser ampliados depois sem quebrar dados.
 6. **Treinamentos (P22):** manter na Fase 5 ou antecipar o curso livre do piloto para a Alpha.
 
 Cada proposta aprovada vira uma issue com escopo, testes e critério de aceite, e o roadmap é atualizado na mesma alteração.

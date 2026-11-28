@@ -19,6 +19,6 @@ AdvPL-specific features (emulator, ads, paid downloads, TDN/Protheus editorial r
 
 ## Decisions
 
-Recorded on 2026-11-28: Wave 1 (P1–P7) runs in full before the first Alpha, starting with P1, with one GitHub issue per proposal; public search uses SQLite FTS5 in the core; the request queue, external support and demand-driven priority (P14–P16) are an extension outside the core.
+Recorded on 2026-11-28: Wave 1 (P1–P7) runs in full before the first Alpha, starting with P1, with one GitHub issue per proposal; public search uses SQLite FTS5 in the core; the request queue, external support and demand-driven priority (P14–P16) are an extension outside the core; the AdvPL Guide importer (P7) is a temporary tool outside the core (`tools/advpl-guide-importer/`) that writes 0.1 packages and the URL inventory.
 
-Still open: whether the public status set (P1) becomes configurable per site (the first implementation uses three fixed states), whether the importer stays outside the core, and whether the free course moves ahead of Phase 5.
+Still open: whether the public status set (P1) becomes configurable per site (the first implementation uses three fixed states), and whether the free course moves ahead of Phase 5.
