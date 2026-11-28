@@ -18,6 +18,7 @@ The project intends to use semantic versioning as it evolves toward its first st
 
 ### Added
 
+- Public creation and editorial review dates on every content type: creation comes from the first published revision, and the review date changes only when an editor records a review on the release screen; both travel in content packages (#82).
 - Public page status (`published`, `review`, `soon`) shared by all editions, with a localized reader notice, an editor control on the release screen and content-package transfer (#81).
 - Automatic deploy of `main` to news.usinabr.com.br after the core tests pass, through an SSH key restricted to a server-side deploy script with database backup and rollback (`deploy/usina-news/`).
 

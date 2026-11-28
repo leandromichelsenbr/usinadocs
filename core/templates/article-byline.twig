@@ -3,7 +3,7 @@
 {% set last = page.published_at %}
 {% set timezone = site_timezone|default('UTC') %}
 {% set date_format = reader_preferences.language == 'en' ? 'M j, Y, H:i T' : 'd/m/Y H:i T' %}
-{% if page.authors or first %}
+{% if page.authors or first or page.editorial_reviewed_at %}
     <aside class="article-byline" lang="{{ reader_preferences.language_tag }}" aria-label="{{ copy.publication_details }}">
         {% if page.authors %}
             <div><strong>{{ copy.by_author }}</strong>
@@ -15,6 +15,11 @@
         {% endif %}
         {% if first and last and first != last %}
             <div>{{ copy.last_updated }} <time datetime="{{ last }}">{{ last|date(date_format, timezone) }}</time></div>
+        {% endif %}
+        {# An explicit editorial review is a different claim from a technical update, so it gets its own line.
+           Uma revisão editorial explícita é uma afirmação diferente de uma atualização técnica, por isso tem linha própria. #}
+        {% if page.editorial_reviewed_at %}
+            <div>{{ copy.editorial_review }} <time datetime="{{ page.editorial_reviewed_at }}">{{ page.editorial_reviewed_at|date(date_format, timezone) }}</time></div>
         {% endif %}
     </aside>
 {% endif %}

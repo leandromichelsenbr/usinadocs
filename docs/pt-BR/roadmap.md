@@ -18,7 +18,7 @@ Entregue no ciclo anterior: historico visual de revisoes com comparacao e restau
 O [Plano de recursos a partir do AdvPL Guia](plano-recursos-advpl-guia.md) compara o nucleo com o site `advpl.usinabr.com.br` e propoe 22 itens em quatro ondas. Em 28/11/2026 foi aprovada a execucao da Onda 1 antes da primeira Alpha, detalhando os itens 3 e 4 deste ciclo:
 
 - [x] P1 ([#81](https://github.com/leandromichelsenbr/usinadocs/issues/81)) situacao publica da pagina (publicada, em revisao, em breve);
-- [ ] P2 ([#82](https://github.com/leandromichelsenbr/usinadocs/issues/82)) datas publicas de criacao e revisao;
+- [x] P2 ([#82](https://github.com/leandromichelsenbr/usinadocs/issues/82)) datas publicas de criacao e revisao;
 - [ ] P3 ([#83](https://github.com/leandromichelsenbr/usinadocs/issues/83)) registro de evidencia por pagina;
 - [ ] P4 ([#84](https://github.com/leandromichelsenbr/usinadocs/issues/84)) artefato de exemplo de codigo localizado;
 - [ ] P5 ([#85](https://github.com/leandromichelsenbr/usinadocs/issues/85)) modelos tecnicos representativos;

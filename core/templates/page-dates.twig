@@ -1,0 +1,12 @@
+{# Show creation and the last editorial review as two separate <time> elements, in the site time zone.
+   Mostra a criação e a última revisão editorial como dois elementos <time> separados, no fuso do site. #}
+{% set copy = reader_preferences.text %}
+{% set timezone = site_timezone|default('UTC') %}
+{% set date_format = reader_preferences.language == 'en' ? 'M j, Y, H:i T' : 'd/m/Y H:i T' %}
+{% if page.first_published_at or page.editorial_reviewed_at %}
+    <p class="meta page-dates" lang="{{ reader_preferences.language_tag }}">
+        {% if page.first_published_at %}<span>{{ copy.page_created }} <time datetime="{{ page.first_published_at }}">{{ page.first_published_at|date(date_format, timezone) }}</time></span>{% endif %}
+        {% if page.first_published_at and page.editorial_reviewed_at %} · {% endif %}
+        {% if page.editorial_reviewed_at %}<span>{{ copy.editorial_review }} <time datetime="{{ page.editorial_reviewed_at }}">{{ page.editorial_reviewed_at|date(date_format, timezone) }}</time></span>{% endif %}
+    </p>
+{% endif %}
