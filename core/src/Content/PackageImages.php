@@ -20,6 +20,11 @@ final class PackageImages
             if (($block['type'] ?? '') === 'image') {
                 $ids[] = $block['data']['id'] ?? null;
             }
+            // A code example may point to a result image; it must travel with the package like any inline image.
+            // Um exemplo de código pode apontar para uma imagem de resultado; ela deve viajar no pacote como qualquer imagem do texto.
+            if (($block['type'] ?? '') === 'code') {
+                $ids[] = $block['data']['result_image'] ?? null;
+            }
         }
 
         return array_values(array_unique(array_filter($ids, static fn ($id): bool => is_string($id) && $id !== '')));

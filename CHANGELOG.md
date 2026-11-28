@@ -18,6 +18,7 @@ The project intends to use semantic versioning as it evolves toward its first st
 
 ### Added
 
+- Code examples with server-side highlighting that does not rely on color alone, a language label, an accessible copy button, an optional expected result and a result image loaded on demand; each language edition keeps its own localized code, and the result image travels in content packages (#84).
 - Per-page evidence record (sources, checks kept apart as reading, build, execution or other, and pending work), private by default, with an optional per-content-type requirement that keeps incomplete pages created after it under review (older pages are not affected); it travels in content packages (#83).
 - Public creation and editorial review dates on every content type: creation comes from the first published revision, and the review date changes only when an editor records a review on the release screen; both travel in content packages (#82).
 - Public page status (`published`, `review`, `soon`) shared by all editions, with a localized reader notice, an editor control on the release screen and content-package transfer (#81).

@@ -20,7 +20,7 @@ O [Plano de recursos a partir do AdvPL Guia](plano-recursos-advpl-guia.md) compa
 - [x] P1 ([#81](https://github.com/leandromichelsenbr/usinadocs/issues/81)) situacao publica da pagina (publicada, em revisao, em breve);
 - [x] P2 ([#82](https://github.com/leandromichelsenbr/usinadocs/issues/82)) datas publicas de criacao e revisao;
 - [x] P3 ([#83](https://github.com/leandromichelsenbr/usinadocs/issues/83)) registro de evidencia por pagina;
-- [ ] P4 ([#84](https://github.com/leandromichelsenbr/usinadocs/issues/84)) artefato de exemplo de codigo localizado;
+- [x] P4 ([#84](https://github.com/leandromichelsenbr/usinadocs/issues/84)) artefato de exemplo de codigo localizado;
 - [ ] P5 ([#85](https://github.com/leandromichelsenbr/usinadocs/issues/85)) modelos tecnicos representativos;
 - [ ] P6 ([#86](https://github.com/leandromichelsenbr/usinadocs/issues/86)) SEO completo (JSON-LD e `x-default`);
 - [ ] P7 ([#87](https://github.com/leandromichelsenbr/usinadocs/issues/87)) importador do AdvPL Guia e inventario de URLs.
