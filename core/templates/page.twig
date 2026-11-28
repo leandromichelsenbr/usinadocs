@@ -8,8 +8,15 @@
     <title>{{ page.title }} · {{ site_label }}</title>
     {# Public article metadata lets social sites build link previews in the shared language.
        Os metadados do artigo público permitem gerar prévias de link no idioma compartilhado. #}
+    {# Search metadata (P6): canonical, reciprocal alternates with x-default and JSON-LD from visible data only.
+       Metadados de busca (P6): canônica, alternativas recíprocas com x-default e JSON-LD só com dados visíveis. #}
+    {% if seo %}
+        <link rel="canonical" href="{{ seo.canonical }}">
+        {% for hreflang, href in seo.alternates %}<link rel="alternate" hreflang="{{ hreflang }}" href="{{ href }}">
+        {% endfor %}
+        <script type="application/ld+json">{{ seo.json_ld|raw }}</script>
+    {% endif %}
     {% if social_share %}
-        <link rel="canonical" href="{{ social_share.url }}">
         <meta property="og:type" content="article">
         <meta property="og:url" content="{{ social_share.url }}">
         <meta property="og:title" content="{{ page.title }}">

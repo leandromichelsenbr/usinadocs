@@ -28,6 +28,7 @@ use UsinaDocs\Core\Content\ContentPackageService;
 use UsinaDocs\Core\Content\PageCovers;
 use UsinaDocs\Core\Content\PageAlerts;
 use UsinaDocs\Core\Presentation\CodeHighlighter;
+use UsinaDocs\Core\Presentation\PageSeo;
 use UsinaDocs\Core\Content\PageEditorialReview;
 use UsinaDocs\Core\Content\PageEvidence;
 use UsinaDocs\Core\Content\PagePublicStatus;
@@ -310,8 +311,16 @@ final class AppFactory
                     'image' => $cover === null ? null : $origin.'/media/'.rawurlencode($cover),
                 ];
             }
+            // Search metadata (P6) for every content type, with the same site name the header shows.
+            // Metadados de busca (P6) para todo tipo de conteúdo, com o mesmo nome de site exibido no cabeçalho.
+            $seo = null;
+            if ($origin !== null) {
+                $appearanceSettings = (array) $request->getAttribute(SiteAppearance::class, []);
+                $siteName = (string) (($appearanceSettings['display_name'] ?? '') ?: ($twig->getEnvironment()->getGlobals()['site_default_name'] ?? '') ?: $page['site_name']);
+                $seo = PageSeo::build($page, $origin, $siteName, $socialShare['image'] ?? null);
+            }
             return $twig->render($response, 'page.twig', [
-                'page' => $page, 'can_edit' => $canEdit, 'engagement' => $readerContext, 'social_share' => $socialShare,
+                'page' => $page, 'can_edit' => $canEdit, 'engagement' => $readerContext, 'social_share' => $socialShare, 'seo' => $seo,
             ]);
         });
         if (!$useOAuth) {
