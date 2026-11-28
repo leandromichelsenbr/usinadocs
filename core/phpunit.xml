@@ -4,5 +4,9 @@
         <testsuite name="Core">
             <directory>tests</directory>
         </testsuite>
+        <!-- Migration tools live outside the core but are tested against it. / As ferramentas de migração ficam fora do núcleo, mas são testadas contra ele. -->
+        <testsuite name="Tools">
+            <directory>../tools/advpl-guide-importer/tests</directory>
+        </testsuite>
     </testsuites>
 </phpunit>
