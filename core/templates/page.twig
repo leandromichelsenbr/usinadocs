@@ -78,6 +78,18 @@
         .reference-list { padding-inline-start: 1.4rem; }
         .reference-list li { margin-block: .55rem; overflow-wrap: anywhere; }
         .reference-list a { color: light-dark(#1264a3, #7fc7ff); }
+        /* Tokens differ by style or weight as well as color, so meaning never relies on color alone.
+           Os tokens diferem por estilo ou peso, além da cor, para o significado nunca depender só da cor. */
+        .code-header { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: flex-end; margin-bottom: -.4rem; }
+        .code-language { margin-inline-end: auto; font: 600 .85rem/1 ui-monospace, monospace; text-transform: uppercase; }
+        .code-copy { min-height: 44px; min-width: 44px; padding: .45rem .8rem; border: 1px solid light-dark(#1264a3, #7fc7ff); border-radius: .45rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+        .code-copy:focus-visible { outline: 3px solid light-dark(#1264a3, #7fc7ff); outline-offset: 2px; }
+        .code-copy-status { font-size: .85rem; }
+        .tok-keyword { color: #c792ea; font-weight: 700; }
+        .tok-string { color: #c3e88d; }
+        .tok-number { color: #f78c6c; text-decoration: underline dotted; }
+        .tok-comment { color: #9aa7bd; font-style: italic; }
+        .code-result { background: light-dark(#eef2f7, #1c2636); color: inherit; white-space: pre-wrap; }
         .page-evidence { border-top: 1px solid light-dark(#c7d2e5, #32435d); margin-top: 2rem; padding-top: 1rem; }
         .page-evidence summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
         .page-evidence h2 { font-size: 1rem; }
@@ -144,8 +156,25 @@
                 {% elseif block.type == 'heading' %}
                     <h2>{{ block.data.text }}</h2>
                 {% elseif block.type == 'code' %}
+                    {# The header names the language in text and offers copy; the result follows the code it explains.
+                       O cabeçalho informa a linguagem em texto e oferece a cópia; o resultado vem logo após o código que explica. #}
                     {% if block.data.caption %}<h2>{{ block.data.caption }}</h2>{% endif %}
-                    <pre><code>{{ block.data.code }}</code></pre>
+                    <div class="code-example">
+                        <div class="code-header">
+                            {% if block.data.language %}<span class="code-language">{{ block.data.language }}</span>{% endif %}
+                            <button type="button" class="code-copy" data-copied="{{ copy.code_copied }}" data-failed="{{ copy.copy_failed }}">{{ copy.copy_code }}</button>
+                            <span class="code-copy-status" role="status" aria-live="polite"></span>
+                        </div>
+                        <pre><code class="language-{{ block.data.language|default('text')|lower }}">{{ block.data.code|default('')|highlight_code(block.data.language|default('')) }}</code></pre>
+                    </div>
+                    {% if block.data.result %}
+                        <p class="code-result-label"><strong>{{ copy.expected_result }}</strong></p>
+                        <pre class="code-result">{{ block.data.result }}</pre>
+                    {% endif %}
+                    {% if block.data.result_image %}
+                        {# The image is fetched only after the click, keeping pages light. / A imagem só é carregada após o clique, mantendo a página leve. #}
+                        <button type="button" class="image-trigger" data-image-src="/media/{{ block.data.result_image|url_encode }}" data-image-alt="{{ copy.expected_result }}">{{ copy.show_result_image }}</button>
+                    {% endif %}
                 {% elseif block.type == 'table' %}
                     <div class="table-wrap"><table><thead><tr>{% for table_header in block.data.headers %}<th scope="col">{{ table_header }}</th>{% endfor %}</tr></thead><tbody>{% for row in block.data.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
                 {% elseif block.type == 'citation' %}
@@ -196,6 +225,7 @@
 </main>
 {% include 'reader-theme.twig' only %}
 <dialog class="image-modal" id="image-modal"><div class="image-modal-content"><button type="button" class="image-modal-close">{{ copy.close }}</button><img alt="{{ copy.full_image }}"></div></dialog>
+<script>/* Copy the plain text of the code element, never the highlighted HTML, and announce the outcome. / Copia o texto puro do elemento de código, nunca o HTML destacado, e anuncia o resultado. */document.querySelectorAll('.code-copy').forEach(button=>button.addEventListener('click',async()=>{const box=button.closest('.code-example'),status=box.querySelector('.code-copy-status');try{await navigator.clipboard.writeText(box.querySelector('code').textContent);status.textContent=button.dataset.copied}catch(error){status.textContent=button.dataset.failed}}));</script>
 <script>document.querySelectorAll('.quiz').forEach(quiz=>{quiz.querySelectorAll('.quiz-option').forEach(button=>button.addEventListener('click',()=>{const correct=button.dataset.choice===quiz.dataset.answer,feedback=quiz.querySelector('.quiz-feedback'),correctExplanation=quiz.querySelector('.quiz-correct-explanation'),errorExplanation=quiz.querySelector('.quiz-error-explanation');feedback.hidden=false;feedback.textContent=correct?{{ copy.correct|json_encode|raw }}:{{ copy.incorrect|json_encode|raw }};feedback.className='quiz-feedback '+(correct?'is-correct':'is-wrong');correctExplanation.hidden=!correct;errorExplanation.hidden=correct;}))});const imageModal=document.querySelector('#image-modal'),modalImage=imageModal.querySelector('img');function openImage(source){modalImage.src=source;imageModal.showModal()}document.querySelector('.image-modal-close').addEventListener('click',()=>imageModal.close());imageModal.addEventListener('click',event=>{if(event.target===imageModal)imageModal.close()});document.querySelectorAll('.image-trigger').forEach(button=>button.addEventListener('click',()=>{const image=document.createElement('img');image.src=button.dataset.imageSrc;image.alt=button.dataset.imageAlt||{{ copy.image_alt|json_encode|raw }};image.loading='lazy';image.className='content-image';image.dataset.imageSrc=button.dataset.imageSrc;image.addEventListener('click',()=>openImage(image.dataset.imageSrc));button.replaceWith(image)}));document.querySelectorAll('.content-image').forEach(image=>image.addEventListener('click',()=>openImage(image.dataset.imageSrc||image.src)));</script>
 </body>
 </html>

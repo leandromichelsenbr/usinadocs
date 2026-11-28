@@ -27,6 +27,7 @@ use UsinaDocs\Core\Content\ReusableArtifactService;
 use UsinaDocs\Core\Content\ContentPackageService;
 use UsinaDocs\Core\Content\PageCovers;
 use UsinaDocs\Core\Content\PageAlerts;
+use UsinaDocs\Core\Presentation\CodeHighlighter;
 use UsinaDocs\Core\Content\PageEditorialReview;
 use UsinaDocs\Core\Content\PageEvidence;
 use UsinaDocs\Core\Content\PagePublicStatus;
@@ -109,6 +110,9 @@ final class AppFactory
         // EN: Every template can print the session token with {{ csrf_token() }}.
         // PT: Todo template pode imprimir o token da sessão com {{ csrf_token() }}.
         $twig->getEnvironment()->addFunction(new TwigFunction('csrf_token', CsrfToken::current(...)));
+        // EN: Code examples are highlighted on the server; the filter returns escaped HTML, so it is marked safe.
+        // PT: Exemplos de código são destacados no servidor; o filtro devolve HTML escapado, por isso é marcado como seguro.
+        $twig->getEnvironment()->addFilter(new \Twig\TwigFilter('highlight_code', CodeHighlighter::highlight(...), ['is_safe' => ['html']]));
         if (session_status() !== PHP_SESSION_ACTIVE) {
             if ($useOAuth) {
                 session_name('usinadocs_oauth');
