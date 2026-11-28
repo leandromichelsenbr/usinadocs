@@ -52,7 +52,7 @@ final class PublicationRoutes
                 // After a validation error, show what the editor typed instead of discarding it.
                 // Depois de um erro de validação, mostra o que o editor digitou em vez de descartá-lo.
                 'evidence_form' => $evidenceForm ?? PageEvidence::toForm($evidence->of($pageId)),
-                'evidence_required' => $evidence->isRequired((string) ($release['editions']['pt']['page']['content_type'] ?? 'reference')),
+                'evidence_required' => $evidence->requiresFor($pageId),
                 'error' => $error,
             ])->withHeader('Cache-Control', 'no-store');
         };
@@ -114,7 +114,7 @@ final class PublicationRoutes
             // When the content type requires evidence, "published" is refused until the record is complete.
             // Quando o tipo de conteúdo exige evidência, "published" é recusado até o registro estar completo.
             if ($value === PagePublicStatus::PUBLISHED && !$evidence->allowsPublished($args['id'])) {
-                return $display($response->withStatus(422), $args['id'], 'Este tipo de conteúdo exige um registro de evidência com ao menos uma fonte e uma verificação antes da situação “Publicada”.');
+                return $display($response->withStatus(422), $args['id'], 'Esta página exige um registro de evidência com ao menos uma fonte e uma verificação antes da situação “Publicada”.');
             }
             $status->set($args['id'], $value);
 

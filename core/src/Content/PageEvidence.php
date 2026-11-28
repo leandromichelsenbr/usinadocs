@@ -174,12 +174,17 @@ final class PageEvidence
 
     public function setRequired(string $contentType, bool $required): void
     {
+        // Switching the rule off forgets its start time, so switching it on again starts a new period.
+        // Desligar a regra esquece seu início, então religá-la começa um novo período.
         if (!$required) {
             $this->db->prepare('DELETE FROM content_type_evidence_requirements WHERE content_type = ?')->execute([$contentType]);
+            $this->db->prepare('DELETE FROM content_type_evidence_requirement_since WHERE content_type = ?')->execute([$contentType]);
 
             return;
         }
         $this->db->prepare('INSERT OR IGNORE INTO content_type_evidence_requirements (content_type) VALUES (?)')->execute([$contentType]);
+        $this->db->prepare('INSERT OR IGNORE INTO content_type_evidence_requirement_since (content_type, required_since) VALUES (?, ?)')
+            ->execute([$contentType, gmdate('c')]);
     }
 
     /** @return list<string> */
@@ -189,19 +194,33 @@ final class PageEvidence
     }
 
     /**
-     * Tell whether a page may be presented as "published". When its content type requires evidence and the record
-     * is incomplete, readers see "under review" instead, including pages that were published before the rule existed:
-     * the rule states that such pages are not yet a confirmed reference.
-     * Informa se a página pode ser apresentada como "publicada". Quando o tipo exige evidência e o registro está
-     * incompleto, o leitor vê "em revisão", inclusive em páginas publicadas antes da regra: ela afirma que essas
-     * páginas ainda não são uma referência confirmada.
+     * Tell whether a page may be presented as "published". The requirement applies only to pages created after
+     * the content type started requiring evidence; older pages keep their status even without a record.
+     * Informa se a página pode ser apresentada como "publicada". A exigência vale só para páginas criadas depois
+     * que o tipo de conteúdo passou a exigir evidência; páginas anteriores mantêm a situação mesmo sem registro.
      */
     public function allowsPublished(string $pageId): bool
     {
-        $type = $this->db->prepare("SELECT COALESCE((SELECT content_type FROM page_metadata WHERE page_id = ?), 'reference')");
-        $type->execute([$pageId]);
+        return !$this->requiresFor($pageId) || self::isComplete($this->of($pageId));
+    }
 
-        return !$this->isRequired((string) $type->fetchColumn()) || self::isComplete($this->of($pageId));
+    /**
+     * Whether this particular page falls under its content type's evidence requirement.
+     * Se esta página específica está sujeita à exigência de evidência do seu tipo de conteúdo.
+     */
+    public function requiresFor(string $pageId): bool
+    {
+        // julianday() compares the instants, so different ISO 8601 offsets cannot change the outcome.
+        // julianday() compara os instantes, então offsets ISO 8601 diferentes não alteram o resultado.
+        $query = $this->db->prepare(
+            "SELECT 1 FROM pages p
+             JOIN content_type_evidence_requirements r ON r.content_type = COALESCE((SELECT m.content_type FROM page_metadata m WHERE m.page_id = p.id), 'reference')
+             JOIN content_type_evidence_requirement_since s ON s.content_type = r.content_type
+             WHERE p.id = ? AND julianday(p.created_at) >= julianday(s.required_since)"
+        );
+        $query->execute([$pageId]);
+
+        return (bool) $query->fetchColumn();
     }
 
     /**
