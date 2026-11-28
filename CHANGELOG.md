@@ -18,6 +18,7 @@ The project intends to use semantic versioning as it evolves toward its first st
 
 ### Added
 
+- Public page status (`published`, `review`, `soon`) shared by all editions, with a localized reader notice, an editor control on the release screen and content-package transfer (#81).
 - Automatic deploy of `main` to news.usinabr.com.br after the core tests pass, through an SSH key restricted to a server-side deploy script with database backup and rollback (`deploy/usina-news/`).
 
 - Optional news homepage (`USINADOCS_NEWS_HOME=1`) with latest articles and editorial sections, configurable site name and time zone, brought from the Usina News installation.
@@ -42,6 +43,7 @@ The project intends to use semantic versioning as it evolves toward its first st
 
 ### Changed
 
+- Recorded the Wave 1 decisions of the AdvPL Guide feature plan (Wave 1 before Alpha, SQLite FTS5 search, participation as an extension) and linked issues #81–#87 from the roadmaps.
 - Added a proposed feature plan derived from the AdvPL Guide (Portuguese plan with an English summary) and linked it from the roadmaps as a proposal under review.
 - README and roadmaps now describe the features already in the core and drop delivered items from the next development cycle.
 - Repositioned Usina Docs as a knowledge and learning platform.

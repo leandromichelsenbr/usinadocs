@@ -13,6 +13,7 @@ use Slim\Views\Twig;
 use UsinaDocs\Core\Authentication\Roles;
 use UsinaDocs\Core\Content\PageCovers;
 use UsinaDocs\Core\Content\PageAlerts;
+use UsinaDocs\Core\Content\PagePublicStatus;
 use UsinaDocs\Core\Content\PublicationBatch;
 use UsinaDocs\Core\Content\PublishedPageRepository;
 use UsinaDocs\Core\Media\MediaLibrary;
@@ -28,8 +29,9 @@ final class PublicationRoutes
         PageCovers $covers,
         MediaLibrary $media,
         PageAlerts $alerts,
+        PagePublicStatus $status,
     ): void {
-        $display = static function (ResponseInterface $response, string $pageId, ?string $error = null) use ($twig, $batch, $media, $alerts): ResponseInterface {
+        $display = static function (ResponseInterface $response, string $pageId, ?string $error = null) use ($twig, $batch, $media, $alerts, $status): ResponseInterface {
             $release = $batch->preview($pageId);
             if ($release === null) {
                 return $response->withStatus(404);
@@ -40,6 +42,7 @@ final class PublicationRoutes
                 'release' => $release,
                 'images' => $media->all(),
                 'critical' => $alerts->isCritical($pageId),
+                'public_status' => $status->of($pageId),
                 'error' => $error,
             ])->withHeader('Cache-Control', 'no-store');
         };
@@ -89,6 +92,18 @@ final class PublicationRoutes
             }
 
             return $response->withHeader('Location', '/admin/pages/'.$args['id'].'/release#alerta')->withStatus(303);
+        });
+
+        // The public status is an editorial setting shared by all editions. It does not publish or unpublish revisions.
+        // A situação pública é uma opção editorial compartilhada pelas edições. Ela não publica nem retira revisões.
+        $app->post('/admin/pages/{id}/public-status', static function ($request, $response, array $args) use ($status, $batch) {
+            if (!self::authorizedPost($request)) return $response->withStatus(403);
+            if ($batch->preview($args['id']) === null) return $response->withStatus(404);
+            $value = ((array) $request->getParsedBody())['public_status'] ?? null;
+            if (!PagePublicStatus::isValid($value)) return $response->withStatus(422);
+            $status->set($args['id'], $value);
+
+            return $response->withHeader('Location', '/admin/pages/'.$args['id'].'/release#situacao')->withStatus(303);
         });
 
         $app->post('/admin/pages/{id}/cover', static function ($request, $response, array $args) use ($batch, $covers, $display) {

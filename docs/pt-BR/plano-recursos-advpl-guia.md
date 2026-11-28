@@ -1,6 +1,6 @@
 # Plano de recursos a partir do AdvPL Guia
 
-> **Situação: proposta para revisão e decisão.** Nenhum item deste documento está implementado ou aprovado. As prioridades, a ordem das ondas e o que fica fora do núcleo devem ser decididos pelo responsável do projeto antes de qualquer desenvolvimento.
+> **Situação: aprovado parcialmente em 28/11/2026.** A Onda 1 foi aprovada para execução antes da primeira Alpha (ver seção 8). As Ondas 2 a 4 continuam como proposta e só serão iniciadas após nova decisão.
 
 Levantamento de 28/11/2026, comparando o `core/` do Usina Docs (branch `main`, após o PR #79) com o repositório `advpl-usinabr-site`, que publica `advpl.usinabr.com.br`. English summary: [AdvPL Guide feature plan](../en/advpl-guide-feature-plan.md).
 
@@ -136,15 +136,20 @@ Sem estes itens, as páginas do AdvPL Guia perderiam informação ao serem impor
 | Fase 4 (documentos controlados) | P3, P13, P19, P20 |
 | Fase 5 (treinamentos) | P22 |
 | Fase 6 (piloto AdvPL Guia) | P6, P7, P8, P9, P10, P11, P12 |
-| Nova área: participação e demanda | P14, P15, P16 |
+| Extensão (fora do núcleo): participação e demanda | P14, P15, P16 |
 
-## 8. Decisões necessárias
+## 8. Decisões
 
-1. **Ordem das ondas.** Recomendação: Onda 1 inteira antes da primeira Alpha, porque ela é o que torna a migração do piloto possível sem perda.
-2. **Situação pública (P1).** Adotar os três estados do guia (`published`, `review`, `soon`) ou um conjunto configurável por site.
-3. **Pesquisa (P8).** SQLite FTS5 no núcleo (recomendado, sem dependência nova) ou motor externo opcional.
-4. **Participação (P14–P16).** Entra no núcleo como módulo opcional ou fica como extensão do AdvPL Guia.
-5. **Importador (P7).** Ferramenta temporária fora do núcleo (recomendado) ou importador permanente de fontes PHP.
-6. **Treinamentos (P22).** Manter na Fase 5 ou antecipar o curso livre do piloto para a Alpha.
+### Registradas em 28/11/2026
 
-Após a decisão, cada proposta aprovada vira uma issue com escopo, testes e critério de aceite, e o roadmap é atualizado na mesma alteração.
+1. **Ordem das ondas:** a Onda 1 (P1–P7) é executada inteira antes da primeira Alpha, começando por P1. Cada proposta tem sua issue no GitHub.
+2. **Pesquisa (P8):** usar SQLite FTS5 no núcleo, sem serviço externo.
+3. **Participação (P14–P16):** pautas, apoio externo e prioridade por demanda ficam como **extensão**, fora do núcleo, para mantê-lo enxuto. O núcleo pode oferecer apenas os pontos de extensão necessários.
+
+### Ainda em aberto
+
+4. **Situação pública (P1):** três estados fixos (`published`, `review`, `soon`) ou conjunto configurável por site. A primeira implementação adota os três estados fixos, que podem ser ampliados depois sem quebrar dados.
+5. **Importador (P7):** ferramenta temporária fora do núcleo (recomendado) ou importador permanente de fontes PHP.
+6. **Treinamentos (P22):** manter na Fase 5 ou antecipar o curso livre do piloto para a Alpha.
+
+Cada proposta aprovada vira uma issue com escopo, testes e critério de aceite, e o roadmap é atualizado na mesma alteração.

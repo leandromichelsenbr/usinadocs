@@ -15,9 +15,19 @@ Delivered in the previous cycle: visual revision history with comparison and res
 5. an isolated staging installation for the first migration rehearsal;
 6. database upgrade, backup and restoration tests before the first Alpha.
 
-### Proposal under review: features inherited from the AdvPL Guide
+### Features inherited from the AdvPL Guide (Wave 1 approved)
 
-The [AdvPL Guide feature plan](docs/en/advpl-guide-feature-plan.md) compares the core with `advpl.usinabr.com.br` and proposes 22 items in four waves. The proposal has not been approved yet; the items above remain the current cycle until a decision is made. Wave 1 details items 3 and 4 of this cycle: public page status (published, under review, coming soon), public creation and review dates, an evidence record, a localized code-example artifact, representative technical models, complete SEO and an AdvPL Guide importer.
+The [AdvPL Guide feature plan](docs/en/advpl-guide-feature-plan.md) compares the core with `advpl.usinabr.com.br` and proposes 22 items in four waves. On 2026-11-28, Wave 1 was approved to run before the first Alpha, detailing items 3 and 4 of this cycle:
+
+- [x] P1 ([#81](https://github.com/leandromichelsenbr/usinadocs/issues/81)) public page status (published, under review, coming soon);
+- [ ] P2 ([#82](https://github.com/leandromichelsenbr/usinadocs/issues/82)) public creation and review dates;
+- [ ] P3 ([#83](https://github.com/leandromichelsenbr/usinadocs/issues/83)) per-page evidence record;
+- [ ] P4 ([#84](https://github.com/leandromichelsenbr/usinadocs/issues/84)) localized code-example artifact;
+- [ ] P5 ([#85](https://github.com/leandromichelsenbr/usinadocs/issues/85)) representative technical models;
+- [ ] P6 ([#86](https://github.com/leandromichelsenbr/usinadocs/issues/86)) complete SEO (JSON-LD and `x-default`);
+- [ ] P7 ([#87](https://github.com/leandromichelsenbr/usinadocs/issues/87)) AdvPL Guide importer and URL inventory.
+
+Also decided: public search will use SQLite FTS5, and the request queue, external support and demand-driven priority stay as an extension outside the core. Waves 2 to 4 remain proposals.
 
 ## Phase 0 - Project foundation
 

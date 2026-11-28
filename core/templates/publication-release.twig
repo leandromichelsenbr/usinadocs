@@ -40,6 +40,22 @@
             <button type="submit">Salvar capa</button>
         </form>
     </section>
+    {# Every content type has a public status. It changes only the reader notice, never the published revisions.
+       Todo tipo de conteúdo tem situação pública. Ela altera apenas o aviso ao leitor, nunca as revisões publicadas. #}
+    <section class="panel" id="situacao" aria-labelledby="public-status-heading">
+        <h2 id="public-status-heading">Situação pública</h2>
+        <p>Compartilhada pelos três idiomas. “Em revisão” mostra um aviso de cautela; “Em breve” identifica um assunto planejado.</p>
+        <form method="post" action="/admin/pages/{{ page_id }}/public-status">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <label for="public_status">Situação</label>
+            <select name="public_status" id="public_status">
+                {% for value, label in {published: 'Publicada', review: 'Em revisão', soon: 'Em breve'} %}
+                    <option value="{{ value }}"{{ public_status == value ? ' selected' }}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Salvar situação</button>
+        </form>
+    </section>
     {# The warning follows the article across languages and can be removed independently of its revisions.
        O alerta acompanha o artigo em todos os idiomas e pode ser retirado sem alterar suas revisões. #}
     {% if release.editions.pt.page.content_type == 'article' %}
