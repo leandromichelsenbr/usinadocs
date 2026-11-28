@@ -55,13 +55,13 @@
             </select>
             <button type="submit">Salvar situação</button>
         </form>
-        {% if effective_status != public_status %}<p class="error">O leitor vê “Em revisão” porque este tipo de conteúdo exige evidência completa.</p>{% endif %}
+        {% if effective_status != public_status %}<p class="error">O leitor vê “Em revisão” porque esta página precisa de evidência completa.</p>{% endif %}
     </section>
     {# Evidence records what supports the page. It stays private unless the editor chooses to show it to readers.
        A evidência registra o que sustenta a página. Fica privada, a menos que o editor escolha mostrá-la ao leitor. #}
     <section class="panel" id="evidencia" aria-labelledby="evidence-heading">
         <h2 id="evidence-heading">Evidência e verificação</h2>
-        {% if evidence_required %}<p><strong>Este tipo de conteúdo exige ao menos uma fonte e uma verificação antes da situação “Publicada”.</strong></p>{% endif %}
+        {% if evidence_required %}<p><strong>Esta página foi criada depois que o tipo de conteúdo passou a exigir evidência: são necessárias ao menos uma fonte e uma verificação antes da situação “Publicada”.</strong></p>{% endif %}
         <form method="post" action="/admin/pages/{{ page_id }}/evidence">
             <input type="hidden" name="csrf" value="{{ csrf_token() }}">
             <label for="evidence-sources">Fontes, uma por linha: título | https://endereço | AAAA-MM-DD | escopo ou versão</label>
