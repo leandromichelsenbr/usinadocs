@@ -90,6 +90,13 @@
         .tok-number { color: #f78c6c; text-decoration: underline dotted; }
         .tok-comment { color: #9aa7bd; font-style: italic; }
         .code-result { background: light-dark(#eef2f7, #1c2636); color: inherit; white-space: pre-wrap; }
+        /* Technical blocks: the signature reuses the code palette; the open method is marked by its border and summary, not by color alone.
+           Blocos técnicos: a assinatura reaproveita a paleta do código; o método aberto é marcado pela borda e pelo resumo, não só pela cor. */
+        .signature { white-space: pre-wrap; }
+        .parameter-table th[scope="row"] { text-align: left; font-weight: 400; }
+        .method { border: 1px solid light-dark(#ccd4e0, #3a4a60); border-radius: 6px; margin: .5rem 0; padding: 0 1rem; }
+        .method > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
+        .method[open] { border-width: 2px; padding-bottom: .75rem; }
         .page-evidence { border-top: 1px solid light-dark(#c7d2e5, #32435d); margin-top: 2rem; padding-top: 1rem; }
         .page-evidence summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
         .page-evidence h2 { font-size: 1rem; }
@@ -210,6 +217,8 @@
                     </figure>
                 {% elseif block.type == 'notice' %}
                     <aside class="notice">{{ block.data.body }}</aside>
+                {% elseif block.type in ['signature', 'parameters', 'method', 'list', 'related'] %}
+                    {% include 'page-technical-block.twig' with {block: block, language: page.language_code} only %}
                 {% elseif block.type == 'missing_artifact' %}
                     {% if can_edit %}<aside style="border:1px solid #8b1f2d;padding:.75rem 1rem">{{ block.data.title }}</aside>{% endif %}
                 {% endif %}
@@ -225,6 +234,7 @@
 </main>
 {% include 'reader-theme.twig' only %}
 <dialog class="image-modal" id="image-modal"><div class="image-modal-content"><button type="button" class="image-modal-close">{{ copy.close }}</button><img alt="{{ copy.full_image }}"></div></dialog>
+<script>/* Open the collapsed method named in the address, also when the reader follows an in-page link. / Abre o método recolhido indicado no endereço, também quando o leitor segue um link na própria página. */function openMethodFromHash(){const id=decodeURIComponent(location.hash.slice(1));const target=id&&document.getElementById(id);if(target&&target.matches('details.method')){target.open=true;target.scrollIntoView()}}window.addEventListener('hashchange',openMethodFromHash);openMethodFromHash();</script>
 <script>/* Copy the plain text of the code element, never the highlighted HTML, and announce the outcome. / Copia o texto puro do elemento de código, nunca o HTML destacado, e anuncia o resultado. */document.querySelectorAll('.code-copy').forEach(button=>button.addEventListener('click',async()=>{const box=button.closest('.code-example'),status=box.querySelector('.code-copy-status');try{await navigator.clipboard.writeText(box.querySelector('code').textContent);status.textContent=button.dataset.copied}catch(error){status.textContent=button.dataset.failed}}));</script>
 <script>document.querySelectorAll('.quiz').forEach(quiz=>{quiz.querySelectorAll('.quiz-option').forEach(button=>button.addEventListener('click',()=>{const correct=button.dataset.choice===quiz.dataset.answer,feedback=quiz.querySelector('.quiz-feedback'),correctExplanation=quiz.querySelector('.quiz-correct-explanation'),errorExplanation=quiz.querySelector('.quiz-error-explanation');feedback.hidden=false;feedback.textContent=correct?{{ copy.correct|json_encode|raw }}:{{ copy.incorrect|json_encode|raw }};feedback.className='quiz-feedback '+(correct?'is-correct':'is-wrong');correctExplanation.hidden=!correct;errorExplanation.hidden=correct;}))});const imageModal=document.querySelector('#image-modal'),modalImage=imageModal.querySelector('img');function openImage(source){modalImage.src=source;imageModal.showModal()}document.querySelector('.image-modal-close').addEventListener('click',()=>imageModal.close());imageModal.addEventListener('click',event=>{if(event.target===imageModal)imageModal.close()});document.querySelectorAll('.image-trigger').forEach(button=>button.addEventListener('click',()=>{const image=document.createElement('img');image.src=button.dataset.imageSrc;image.alt=button.dataset.imageAlt||{{ copy.image_alt|json_encode|raw }};image.loading='lazy';image.className='content-image';image.dataset.imageSrc=button.dataset.imageSrc;image.addEventListener('click',()=>openImage(image.dataset.imageSrc));button.replaceWith(image)}));document.querySelectorAll('.content-image').forEach(image=>image.addEventListener('click',()=>openImage(image.dataset.imageSrc||image.src)));</script>
 </body>
