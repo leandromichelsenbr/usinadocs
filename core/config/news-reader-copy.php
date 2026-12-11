@@ -6,6 +6,7 @@ declare(strict_types=1);
 // Traduz os controles do arquivo e preserva a grafia editorial de cada hashtag.
 return [
     'pt' => [
+        'profile_label' => 'Filtrar por perfil', 'profile_all' => 'Todos', 'profile_ai' => 'IA e automação', 'profile_note' => 'Filtro por editorias; software livre e infraestrutura aparece em mais de um perfil.',
         'title' => 'Notícias de tecnologia',
         'description' => 'Notícias de tecnologia para quem desenvolve, integra e mantém sistemas no Brasil.',
         'tagline' => 'Tecnologia para quem desenvolve, integra e mantém sistemas no Brasil.',
@@ -23,6 +24,7 @@ return [
         'next' => 'Próxima página',
     ],
     'en' => [
+        'profile_label' => 'Filter by role', 'profile_all' => 'All', 'profile_ai' => 'AI and automation', 'profile_note' => 'Filtered by section; open source and infrastructure appears in more than one role.',
         'title' => 'Technology news',
         'description' => 'Technology news for people who build, integrate and maintain systems in Brazil.',
         'tagline' => 'Technology for people who build, integrate and maintain systems in Brazil.',
@@ -40,6 +42,7 @@ return [
         'next' => 'Next page',
     ],
     'es' => [
+        'profile_label' => 'Filtrar por perfil', 'profile_all' => 'Todos', 'profile_ai' => 'IA y automatización', 'profile_note' => 'Filtro por secciones; software libre e infraestructura aparece en más de un perfil.',
         'title' => 'Noticias de tecnología',
         'description' => 'Noticias de tecnología para quienes desarrollan, integran y mantienen sistemas en Brasil.',
         'tagline' => 'Tecnología para quienes desarrollan, integran y mantienen sistemas en Brasil.',

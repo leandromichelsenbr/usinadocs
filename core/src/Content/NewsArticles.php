@@ -24,7 +24,7 @@ final class NewsArticles
     {
     }
 
-    public function latest(int $limit, ?string $section = null, string $language = 'pt', ?string $tag = null, int $offset = 0, ?string $kind = null, array $exclude = []): array
+    public function latest(int $limit, ?string $section = null, string $language = 'pt', ?string $tag = null, int $offset = 0, ?string $kind = null, array $exclude = [], array $profileSections = [], bool $featuredFirst = false): array
     {
         // The localization points to the revision that readers can see. Joining
         // through that pointer keeps drafts out of the homepage and section lists.
@@ -49,6 +49,10 @@ final class NewsArticles
         if ($exclude !== []) {
             $excludedSql = ' AND pl.page_id NOT IN ('.implode(',', array_map($this->database->quote(...), $exclude)).')';
         }
+        // EN: Profiles are section sets, applied before pagination and de-duplication.
+        // PT: Perfis são conjuntos de editorias, aplicados antes da paginação e da remoção de duplicatas.
+        $profileSections = array_values(array_unique(array_filter($profileSections, 'is_string')));
+        $profileSql = $profileSections === [] ? '' : ' AND s.slug IN ('.implode(',', array_map($this->database->quote(...), $profileSections)).')';
         $statement = $this->database->prepare(
             "SELECT pl.page_id, CASE WHEN translated.id IS NULL THEN pl.slug ELSE localized.slug END AS slug,
                  COALESCE(translated.title, r.title) AS title,
@@ -78,10 +82,11 @@ final class NewsArticles
                      SELECT 1 FROM json_each(tags_json, '$.tags') AS entry
                      WHERE CASE WHEN entry.type = 'object' THEN json_extract(entry.value, '$.key') END = :tag
                  ))
-             ". $excludedSql ."
-             ORDER BY r.published_at DESC, pl.slug ASC
+             ". $excludedSql . $profileSql ."
+             ORDER BY CASE WHEN :featured_first = 1 AND pl.page_id = (SELECT page_id FROM news_featured_article WHERE singleton=1) THEN 0 ELSE 1 END, r.published_at DESC, pl.slug ASC
              LIMIT :limit OFFSET :offset"
         );
+        $statement->bindValue('featured_first', $featuredFirst ? 1 : 0, PDO::PARAM_INT);
         $statement->bindValue('language', $language, PDO::PARAM_STR);
         $statement->bindValue('kind', $kind, $kind === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $statement->bindValue('section', $section, $section === null ? PDO::PARAM_NULL : PDO::PARAM_STR);

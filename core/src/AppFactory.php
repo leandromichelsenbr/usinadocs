@@ -11,6 +11,7 @@ use Slim\Factory\AppFactory as SlimAppFactory;
 use Slim\Views\Twig;
 use UsinaDocs\Core\Content\PublishedPageRepository;
 use UsinaDocs\Core\Content\NewsArticles;
+use UsinaDocs\Core\Content\NewsFeaturedArticle;
 use UsinaDocs\Core\Infrastructure\Database;
 use UsinaDocs\Core\Authentication\Authenticator;
 use UsinaDocs\Core\Authentication\LoginReturn;
@@ -165,7 +166,7 @@ final class AppFactory
         if ($publicOrigin !== null) {
             SitemapRoutes::register($app, $twig, new Sitemap($database, $news !== null), $publicOrigin);
         }
-        PublicationRoutes::register($app, $twig, new PublicationBatch($database, $editorial, $repository, $covers), $repository, $covers, $media, new PageAlerts($database), new PagePublicStatus($database), new PageEditorialReview($database), new PageEvidence($database));
+        PublicationRoutes::register($app, $twig, new PublicationBatch($database, $editorial, $repository, $covers), $repository, $covers, $media, new PageAlerts($database), new PagePublicStatus($database), new PageEditorialReview($database), new PageEvidence($database), new NewsFeaturedArticle($database));
         EditorialMaintenanceRoutes::register($app, $twig, $editorial, new EditorialMaintenance($database));
         // Use the same directory for section management and article classification.
         // Usa o mesmo cadastro para gerenciar editorias e classificar artigos.
@@ -208,21 +209,30 @@ final class AppFactory
                 $copy = $translations[$language];
                 $query = $request->getQueryParams();
                 $tag = is_string($query['tag'] ?? null) ? ArticleTags::key($query['tag']) : null;
+                // EN: Profile membership is explicit and may overlap; unknown values safely mean all sections.
+                // PT: Perfis têm editorias explícitas e podem se sobrepor; valores desconhecidos mostram todas.
+                $profiles = [
+                    'dev-erp' => ['protheus-erp', 'software-livre-infraestrutura'],
+                    'infra-hardware' => ['software-livre-infraestrutura', 'windows', 'linux', 'intel', 'amd'],
+                    'ai' => ['ia-automacao'],
+                ];
+                $profile = is_string($query['profile'] ?? null) && isset($profiles[$query['profile']]) ? $query['profile'] : '';
+                $profileSections = $profiles[$profile] ?? [];
                 $pageSize = 24;
                 $pageNumber = $tag === null ? 1 : (filter_var($query['page'] ?? null, FILTER_VALIDATE_INT,
                     ['options' => ['min_range' => 1, 'max_range' => intdiv(PHP_INT_MAX, $pageSize)]]) ?: 1);
                 // EN: Select news and guides separately, then exclude displayed IDs before limiting section lists.
                 // PT: Seleciona notícias e guias separadamente e exclui IDs já exibidos antes de limitar as editorias.
-                $latest = $tag === null ? $news->latest(6, null, $language, null, 0, 'news')
-                    : $news->latest($pageSize + 1, null, $language, $tag, ($pageNumber - 1) * $pageSize);
+                $latest = $tag === null ? $news->latest(6, null, $language, null, 0, 'news', [], $profileSections, true)
+                    : $news->latest($pageSize + 1, null, $language, $tag, ($pageNumber - 1) * $pageSize, null, [], $profileSections);
                 $hasNext = count($latest) > $pageSize;
                 if ($hasNext) array_pop($latest);
                 $displayed = array_column($latest, 'page_id');
-                $guides = $tag === null ? $news->latest(3, null, $language, null, 0, 'guide', $displayed) : [];
+                $guides = $tag === null ? $news->latest(3, null, $language, null, 0, 'guide', $displayed, $profileSections) : [];
                 $displayed = array_merge($displayed, array_column($guides, 'page_id'));
                 $channels = [];
                 foreach ($tag === null ? $sections->all() : [] as $section) {
-                    if ($section['blocked']) continue;
+                    if ($section['blocked'] || ($profileSections !== [] && !in_array($section['slug'], $profileSections, true))) continue;
                     $slug = $section['slug'];
                     $items = $news->latest(3, $slug, $language, null, 0, null, $displayed);
                     $channels[$slug] = ['name' => $section['title_'.$language], 'articles' => $items];
@@ -235,7 +245,7 @@ final class AppFactory
                 $counts = $engagement->countsForArticles(array_column($listedArticles, 'page_id'));
 
                 return $twig->render($response, 'news-home.twig', [
-                    'latest' => $latest, 'guides' => $guides,
+                    'latest' => $latest, 'guides' => $guides, 'active_profile' => $profile,
                     'engagement_counts' => $counts,
                     'news_copy' => $copy,
                     'sections' => $channels,
