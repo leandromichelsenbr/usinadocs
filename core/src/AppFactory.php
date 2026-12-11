@@ -20,6 +20,7 @@ use UsinaDocs\Core\Authentication\OAuthRoutes;
 use UsinaDocs\Core\Authentication\Roles;
 use UsinaDocs\Core\Content\EditorialService;
 use UsinaDocs\Core\Content\ArticleSections;
+use UsinaDocs\Core\Content\ArticleEditorial;
 use UsinaDocs\Core\Content\ArticleTags;
 use UsinaDocs\Core\Content\ArticleTagLabels;
 use UsinaDocs\Core\Content\EditorialMaintenance;
@@ -177,7 +178,7 @@ final class AppFactory
         if ($news !== null) {
             ArticleTagLabelRoutes::register($app, $twig, $tagLabels);
         }
-        PageEditorRoutes::register($app, $twig, $editorial, $artifacts, $media, $sections);
+        PageEditorRoutes::register($app, $twig, $editorial, $artifacts, $media, $sections, new ArticleEditorial($database));
         $app->add(ReaderPreferences::middleware($twig));
         $app->add(static function (ServerRequestInterface $request, $next) use ($twig, $appearance): ResponseInterface {
             // A request sees one saved identity across its page, icon and logo components.
@@ -210,33 +211,31 @@ final class AppFactory
                 $pageSize = 24;
                 $pageNumber = $tag === null ? 1 : (filter_var($query['page'] ?? null, FILTER_VALIDATE_INT,
                     ['options' => ['min_range' => 1, 'max_range' => intdiv(PHP_INT_MAX, $pageSize)]]) ?: 1);
-                // EN: Use published section names from the directory so edits and blocks take effect on the homepage.
-                // PT: Usa os nomes do cadastro para refletir as alterações e os bloqueios na página inicial.
+                // EN: Select news and guides separately, then exclude displayed IDs before limiting section lists.
+                // PT: Seleciona notícias e guias separadamente e exclui IDs já exibidos antes de limitar as editorias.
+                $latest = $tag === null ? $news->latest(6, null, $language, null, 0, 'news')
+                    : $news->latest($pageSize + 1, null, $language, $tag, ($pageNumber - 1) * $pageSize);
+                $hasNext = count($latest) > $pageSize;
+                if ($hasNext) array_pop($latest);
+                $displayed = array_column($latest, 'page_id');
+                $guides = $tag === null ? $news->latest(3, null, $language, null, 0, 'guide', $displayed) : [];
+                $displayed = array_merge($displayed, array_column($guides, 'page_id'));
                 $channels = [];
                 foreach ($tag === null ? $sections->all() : [] as $section) {
                     if ($section['blocked']) continue;
                     $slug = $section['slug'];
-                    $channels[$slug] = ['name' => $section['title_'.$language], 'articles' => $news->latest(3, $slug, $language)];
-                }
-
-                // EN: Fetch one snapshot of counts for all cards, including articles repeated in a section.
-                // PT: Busca os totais de todas as chamadas de uma vez, inclusive de artigos repetidos numa editoria.
-                // Fetch one additional result to tell readers whether another archive page exists.
-                // Busca um resultado a mais para informar se existe outra página do arquivo.
-                $latest = $tag === null ? $news->latest(6, null, $language)
-                    : $news->latest($pageSize + 1, null, $language, $tag, ($pageNumber - 1) * $pageSize);
-                $hasNext = count($latest) > $pageSize;
-                if ($hasNext) {
-                    array_pop($latest);
+                    $items = $news->latest(3, $slug, $language, null, 0, null, $displayed);
+                    $channels[$slug] = ['name' => $section['title_'.$language], 'articles' => $items];
+                    $displayed = array_merge($displayed, array_column($items, 'page_id'));
                 }
                 $tagLabel = $tag === null ? null : $tagLabels->label(
                     $tag, array_column($latest[0]['tags'] ?? [], 'label', 'key')[$tag] ?? $tag, $language,
                 );
-                $listedArticles = array_merge($latest, ...array_column($channels, 'articles'));
+                $listedArticles = array_merge($latest, $guides, ...array_column($channels, 'articles'));
                 $counts = $engagement->countsForArticles(array_column($listedArticles, 'page_id'));
 
                 return $twig->render($response, 'news-home.twig', [
-                    'latest' => $latest,
+                    'latest' => $latest, 'guides' => $guides,
                     'engagement_counts' => $counts,
                     'news_copy' => $copy,
                     'sections' => $channels,

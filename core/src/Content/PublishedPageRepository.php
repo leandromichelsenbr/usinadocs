@@ -144,6 +144,28 @@ final class PublishedPageRepository
         }
 
         if ($page['content_type'] === 'article') {
+            // EN: Resolve only a published guide in this edition, and never expose hidden pages or fallback language links.
+            // PT: Resolve apenas guia publicado nesta edição, sem expor páginas ocultas ou links em outro idioma.
+            $metadata = (new ArticleEditorial($this->database))->get((string) $page['page_id']);
+            $page['editorial_kind'] = $metadata['kind'];
+            $page['editorial_classified'] = $metadata['classified'];
+            $page['related_guide'] = null;
+            if ($metadata['related_guide_id'] !== null) {
+                $related = $this->database->prepare("SELECT l.slug, r.title, r.summary FROM page_localizations l JOIN page_revisions r ON r.id=l.published_revision_id AND r.status='published' JOIN article_editorial e ON e.page_id=l.page_id AND e.kind='guide' WHERE l.page_id=:id AND l.language_code=:language AND NOT EXISTS (SELECT 1 FROM hidden_articles h WHERE h.page_id=l.page_id)");
+                $related->execute(['id' => $metadata['related_guide_id'], 'language' => $page['language_code']]);
+                $page['related_guide'] = $related->fetch(PDO::FETCH_ASSOC) ?: null;
+            }
+            // EN: Estimate from localized prose only; code, bibliography and navigation are not reading-time words.
+            // PT: Estima apenas o texto localizado; código, bibliografia e navegação não contam como palavras de leitura.
+            $prose = '';
+            foreach ($page['blocks'] as $block) {
+                if ($block['type'] === 'text') $prose .= ' '.(string) ($block['data']['body'] ?? '');
+            }
+            $words = preg_match_all('/[\p{L}\p{N}]+(?:[\'’.-][\p{L}\p{N}]+)*/u', $prose);
+            $page['reading_minutes'] = max(1, (int) ceil(($words ?: 0) / 200));
+        }
+
+        if ($page['content_type'] === 'article') {
             // The Portuguese revision owns the tags for all editions. Its draft preview can preview changes.
             // A revisão em português define as hashtags das três edições. A prévia em português mostra as alterações.
             $page['tags'] = ArticleTags::fromBlocks($page['blocks']);

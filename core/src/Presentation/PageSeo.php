@@ -37,7 +37,7 @@ final class PageSeo
         $article = ($page['content_type'] ?? '') === 'article';
         $data = [
             '@context' => 'https://schema.org',
-            '@type' => $article ? 'Article' : 'TechArticle',
+            '@type' => $article ? (empty($page['editorial_classified']) ? 'Article' : (($page['editorial_kind'] ?? 'news') === 'guide' ? 'TechArticle' : 'NewsArticle')) : 'TechArticle',
             'headline' => (string) $page['title'],
             'url' => $canonical,
             'mainEntityOfPage' => $canonical,

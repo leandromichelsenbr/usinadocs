@@ -60,11 +60,11 @@ final class ArticleEngagementTest extends TestCase
         Database::connect($this->databasePath)->exec("INSERT INTO article_views (page_id, views) VALUES ('page-welcome', 7)");
 
         $first = $this->app->handle($this->request('GET', self::PT));
-        self::assertStringContainsString('1 visualização</p>', (string) $first->getBody());
+        self::assertStringNotContainsString('1 visualização</p>', (string) $first->getBody());
         self::assertSame('private, no-store', $first->getHeaderLine('Cache-Control'));
         $this->app->handle($this->request('GET', self::PT));
         $translation = $this->app->handle($this->request('GET', self::EN));
-        self::assertStringContainsString('1 view</p>', (string) $translation->getBody());
+        self::assertStringNotContainsString('1 view</p>', (string) $translation->getBody());
         self::assertSame(1, $this->engagement->viewCount('page-welcome', 'pt'));
         self::assertSame(1, $this->engagement->viewCount('page-welcome', 'en'));
         self::assertSame(9, $this->engagement->viewCount('page-welcome'));

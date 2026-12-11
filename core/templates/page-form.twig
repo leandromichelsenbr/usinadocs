@@ -52,6 +52,27 @@
                 {% endfor %}
             </select>
         </label>
+        {# EN: Classifications and relationships apply to all translations, while links resolve per edition.
+           PT: Classificações e relações valem para todas as traduções, enquanto os links usam cada edição. #}
+        {% set editorial_copy = {
+            pt: {kind: 'Tipo editorial', news: 'Notícia', guide: 'Guia de referência', related: 'Guia relacionado', none: 'Nenhum'},
+            en: {kind: 'Editorial type', news: 'News', guide: 'Reference guide', related: 'Related guide', none: 'None'},
+            es: {kind: 'Tipo editorial', news: 'Noticia', guide: 'Guía de referencia', related: 'Guía relacionada', none: 'Ninguna'}
+        }[locale] %}
+        <div id="article-editorial"{% if content_type != 'article' %} hidden{% endif %}>
+            <label>{{ editorial_copy.kind }}
+                <select name="editorial_kind"{% if content_type != 'article' %} disabled{% endif %}>
+                    <option value="news"{% if article_editorial.kind == 'news' %} selected{% endif %}>{{ editorial_copy.news }}</option>
+                    <option value="guide"{% if article_editorial.kind == 'guide' %} selected{% endif %}>{{ editorial_copy.guide }}</option>
+                </select>
+            </label>
+            <label>{{ editorial_copy.related }}
+                <select name="related_guide_id"{% if content_type != 'article' %} disabled{% endif %}>
+                    <option value="">{{ editorial_copy.none }}</option>
+                    {% for guide in available_guides %}<option value="{{ guide.page_id }}"{% if guide.page_id == article_editorial.related_guide_id %} selected{% endif %}>{{ guide.title }}</option>{% endfor %}
+                </select>
+            </label>
+        </div>
         {# The original edition owns hashtag changes, which are published with its body and title.
            A edição original controla as alterações de hashtags, publicadas junto com o corpo e o título. #}
         {% if news_hashtags and edition == 'pt' %}
@@ -83,6 +104,11 @@
 // Lê os controles localizados como dados e preserva o idioma do conteúdo e dos metadados editoriais.
 const editorCopy = JSON.parse(document.querySelector('#editor-control-copy').textContent);
 const sectionInput = document.querySelector('#article-section');
+// EN: A guide cannot point to another guide through the news-only relation.
+// PT: Um guia não pode apontar para outro pela relação exclusiva de notícias.
+const kindInput = document.querySelector('[name="editorial_kind"]');
+const relatedInput = document.querySelector('[name="related_guide_id"]');
+kindInput.addEventListener('change', () => { if (kindInput.value === 'guide') relatedInput.value = ''; });
 const host=document.querySelector('#blocks'),initialBlocks=JSON.parse(document.querySelector('#initial-blocks').textContent),media=JSON.parse(document.querySelector('#available-media').textContent),models=JSON.parse(document.querySelector('#editorial-models').textContent),reusableArtifacts={{ reusable_artifacts|default([])|json_encode|raw }},typeSelect=document.querySelector('#content-type'),modelTools=document.querySelector('#model-tools');let blocks=initialBlocks;
 function currentModel(){return models.find(model=>model.content_type===typeSelect.value)||{description:'',artifacts:[]}}
 // Offer YouTube in article drafts without modifying the published editorial model history.
@@ -93,6 +119,11 @@ function refreshModel(){
     const isArticle = typeSelect.value === 'article';
     sectionInput.hidden = !isArticle;
     sectionInput.querySelector('select').disabled = !isArticle;
+    // EN: Non-article models must not submit article-only metadata.
+    // PT: Modelos que não são artigos não devem enviar metadados exclusivos de artigos.
+    const editorialInput = document.querySelector('#article-editorial');
+    editorialInput.hidden = !isArticle;
+    editorialInput.querySelectorAll('select').forEach(select => select.disabled = !isArticle);
     // Tag editing follows the same model selector and is available only in the original edition.
     // A edição das hashtags acompanha o seletor de modelo e só está disponível na edição original.
     const tagsInput = document.querySelector('#article-tags-editor');
