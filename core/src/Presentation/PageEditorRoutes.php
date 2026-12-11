@@ -11,6 +11,7 @@ use Slim\App;
 use Slim\Views\Twig;
 use UsinaDocs\Core\Authentication\Roles;
 use UsinaDocs\Core\Content\ArticleSections;
+use UsinaDocs\Core\Content\ArticleEditorial;
 use UsinaDocs\Core\Content\ArticleTags;
 use UsinaDocs\Core\Content\EditorialService;
 use UsinaDocs\Core\Content\ReusableArtifactService;
@@ -20,11 +21,11 @@ final class PageEditorRoutes
 {
     public static function register(
         App $app, Twig $twig, EditorialService $editorial, ReusableArtifactService $artifacts,
-        MediaLibrary $media, ArticleSections $sections,
+        MediaLibrary $media, ArticleSections $sections, ArticleEditorial $articleEditorial,
     ): void {
         // The same form serves new pages and each draft edition, while interface language is a separate preference.
         // O mesmo formulário atende páginas novas e cada edição em rascunho. O idioma da interface é uma preferência separada.
-        $form = static function (ServerRequestInterface $request, ResponseInterface $response, array $args, array $submitted = []) use ($twig, $editorial, $artifacts, $media, $sections): ResponseInterface {
+        $form = static function (ServerRequestInterface $request, ResponseInterface $response, array $args, array $submitted = []) use ($twig, $editorial, $artifacts, $media, $sections, $articleEditorial): ResponseInterface {
             if (!Roles::canEdit($_SESSION['user'] ?? null)) return $response->withHeader('Location', '/login')->withStatus(302);
 
             $id = $args['id'] ?? null;
@@ -48,11 +49,13 @@ final class PageEditorRoutes
                 'tag_input' => $submitted['tag_input'] ?? ($tags === [] ? '' : '#'.implode(' #', $tags)),
                 'submitted' => $submitted,
                 'missing' => $missing, 'section_error' => $failed,
+                'article_editorial' => $id === null ? ['kind' => 'news', 'related_guide_id' => null] : $articleEditorial->get($id),
+                'available_guides' => $articleEditorial->publishedGuides($id),
                 'sections' => $sections->availableFor($id), 'selected_section' => $id === null ? null : $sections->sectionFor($id),
             ])->withHeader('Cache-Control', 'no-store');
         };
 
-        $save = static function (ServerRequestInterface $request, ResponseInterface $response, array $args) use ($editorial, $sections, $form): ResponseInterface {
+        $save = static function (ServerRequestInterface $request, ResponseInterface $response, array $args) use ($editorial, $sections, $form, $articleEditorial): ResponseInterface {
             if (!Roles::canEdit($_SESSION['user'] ?? null)) return $response->withHeader('Location', '/login')->withStatus(302);
 
             $id = $args['id'] ?? null;
@@ -64,6 +67,8 @@ final class PageEditorRoutes
             $summary = trim((string) ($input['summary'] ?? ''));
             $contentType = (string) ($input['content_type'] ?? 'reference');
             $section = $input['article_section'] ?? $input['news_section'] ?? null;
+            $kind = $input['editorial_kind'] ?? null;
+            $guide = $input['related_guide_id'] ?? '';
             $tagInput = $input['article_tags'] ?? null;
             $slug = trim((string) ($input['slug'] ?? ''));
             $blocks = json_decode((string) ($input['blocks_json'] ?? '[]'), true);
@@ -98,11 +103,24 @@ final class PageEditorRoutes
                 return $form($request, $response->withStatus(422), $args, $submitted);
             }
 
+            // EN: Preserve existing metadata for older clients and validate posted destinations before saving.
+            // PT: Preserva os metadados de clientes antigos e valida destinos enviados antes de gravar.
+            if ($contentType === 'article' && $kind !== null) {
+                $validGuides = array_column($articleEditorial->publishedGuides($id), 'page_id');
+                if (!is_string($kind) || !in_array($kind, ['news', 'guide'], true) || !is_string($guide)
+                    || ($guide !== '' && ($kind !== 'news' || !in_array($guide, $validGuides, true)))) {
+                    return $form($request, $response->withStatus(422), $args, $submitted);
+                }
+            }
+
             if ($id === null) {
                 $id = $editorial->create($title, $slug, $summary, '', '', '', $contentType);
             } else {
                 $editorial->setContentType($id, $contentType);
                 $editorial->updateLocalizedDraft($id, $language, $title, $summary, '', '');
+            }
+            if ($contentType === 'article' && is_string($kind)) {
+                $articleEditorial->save($id, $kind, $guide === '' ? null : $guide);
             }
             if (is_array($blocks) || $tags !== []) {
                 // Only the dedicated field can produce a tag block. Localized editors edit body blocks only.

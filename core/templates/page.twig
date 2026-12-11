@@ -6,6 +6,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ page.title }} · {{ site_label }}</title>
+    {# EN: Description follows the localized published summary, never a draft.
+       PT: A descrição acompanha o resumo publicado e localizado, nunca um rascunho. #}
+    {% if page.summary %}<meta name="description" content="{{ page.summary }}">{% endif %}
     {# Public article metadata lets social sites build link previews in the shared language.
        Os metadados do artigo público permitem gerar prévias de link no idioma compartilhado. #}
     {# Search metadata (P6): canonical, reciprocal alternates with x-default and JSON-LD from visible data only.
@@ -77,6 +80,14 @@
         @media (max-width: 38rem) { header { flex-wrap: wrap; } .reader-tools { justify-items: start; } }
         .editorial-media { margin: 0; }
         .editorial-media figcaption { margin-block: .45rem; font-size: .9rem; }
+        /* EN: Illustrations sit beside prose; technical figures retain their natural layout.
+           PT: Ilustrações acompanham o texto; figuras técnicas mantêm seu layout natural. */
+        .article-illustration { float: right; clear: both; width: min(36%, 15rem); margin: .2rem 0 1rem 1.4rem; }
+        .article-illustration--left { float: left; margin: .2rem 1.4rem 1rem 0; }
+        .article-illustration .content-image { width: 100%; height: auto; border: 0; border-radius: .5rem; }
+        .article-illustration figcaption { font-size: .75rem; line-height: 1.4; color: light-dark(#526174, #bfccdc); }
+        article::after { content: ''; display: table; clear: both; }
+        @media (max-width: 38rem) { .article-illustration, .article-illustration--left { float: none; width: min(70%, 15rem); margin: 1rem auto; } }
         .youtube-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; }
         .article-byline { display: grid; gap: .3rem; border-block: 1px solid light-dark(#c7d2e5, #32435d); padding: .75rem 0; margin-block: 1rem; font-size: .92rem; }
         .article-byline a { color: inherit; text-underline-offset: .2em; }
@@ -125,7 +136,9 @@
         <div>
             <div class="brand">{% include 'site-logo.twig' with {label: site_label} %}</div>
             <div class="meta">{{ page.native_name }} · {{ copy.revision }} {{ page.revision_number }}</div>
-            <div class="type">{{ copy[page.content_type]|default(copy.reference) }}</div>
+            {# EN: Editorial kind supplements the underlying article content model.
+               PT: O tipo editorial complementa o modelo de conteúdo de artigo. #}
+            <div class="type">{% if page.content_type == 'article' %}{{ page.editorial_kind == 'guide' ? {pt: 'Guia', en: 'Guide', es: 'Guía'}[page.language_code] : {pt: 'Notícia', en: 'News', es: 'Noticia'}[page.language_code] }}{% else %}{{ copy[page.content_type]|default(copy.reference) }}{% endif %}</div>
         </div>
         <div class="reader-tools">
             {% include 'reader-language.twig' with {translations: editorial_preview ? [] : page.translations, active_language: page.language_code} only %}
@@ -152,21 +165,23 @@
         {% if social_share %}{% include 'article-sharing.twig' %}{% endif %}
         {# Only the public article route supplies interaction data. Editorial previews stay free of counters and forms.
            Apenas a rota pública de artigos fornece dados de interação. As prévias editoriais ficam sem contadores e formulários. #}
-        {% if engagement is defined and engagement is not null and engagement.views is not null %}
-            {% set view_copy = {
-                pt: ['visualização', 'visualizações', ',', '.'],
-                en: ['view', 'views', '.', ','],
-                es: ['visualización', 'visualizaciones', ',', '.']
-            }[page.language_code] %}
-            <p class="meta article-views">{{ engagement.views|number_format(0, view_copy[2], view_copy[3]) }} {{ engagement.views == 1 ? view_copy[0] : view_copy[1] }}</p>
-        {% endif %}
+        {# EN: Reading time is based on the localized prose, not engagement counts.
+           PT: O tempo de leitura usa o texto localizado, não os contadores de interação. #}
+        {% if page.reading_minutes is defined %}<p class="meta">{{ page.reading_minutes }} {{ {pt: 'min de leitura', en: 'min read', es: 'min de lectura'}[page.language_code] }}</p>{% endif %}
         {# Keep body blocks in editorial order. Hashtags and references are rendered in their own sections.
            Mantém a ordem editorial dos blocos do corpo. Hashtags e referências são exibidas em áreas próprias. #}
+        {# EN: Preserve the publication's small alternating illustrated images.
+           PT: Preserva as ilustrações pequenas e alternadas da publicação. #}
+        {% set illustration_count = 0 %}
         {% for block in page.blocks|filter(block => block.type not in ['reference', 'article_tags']) %}
-            <section>
+            {% set illustration = page.content_type == 'article' and block.type == 'image' and (block.data.caption|default('') starts with 'Imagem ilustrativa' or block.data.caption|default('') starts with 'Illustrative image' or block.data.caption|default('') starts with 'Imagen ilustrativa') %}
+            {% if illustration %}{% set illustration_count = illustration_count + 1 %}{% endif %}
+            <section{% if illustration %} class="article-illustration{% if illustration_count is even %} article-illustration--left{% endif %}"{% endif %}>
                 {% if block.type == 'text' %}
                     {% if block.data.title %}<h2>{{ block.data.title }}</h2>{% endif %}
-                    <p>{{ block.data.body }}</p>
+                    {# EN: Inline HTTPS links retain attribution without exposing stored markup.
+                       PT: Links HTTPS no texto preservam a atribuição sem exibir marcação armazenada. #}
+                    <p>{% if block.data.inlines|default([]) is not empty %}{% for part in block.data.inlines %}{% if part.url|default('') starts with 'https://' %}<a href="{{ part.url }}" rel="noopener noreferrer">{{ part.text }}</a>{% else %}{{ part.text }}{% endif %}{% endfor %}{% else %}{{ block.data.body }}{% if block.data.source_url|default('') starts with 'https://' %} <a href="{{ block.data.source_url }}" rel="noopener noreferrer">{{ block.data.source_label|default(copy.source) }}</a>{% endif %}{% endif %}</p>
                 {% elseif block.type == 'heading' %}
                     <h2>{{ block.data.text }}</h2>
                 {% elseif block.type == 'code' %}
@@ -231,6 +246,15 @@
                 {% endif %}
             </section>
         {% endfor %}
+        {# EN: Related guides must be published in this language; editorial links supplement source links.
+           PT: Guias relacionados devem estar publicados neste idioma; links editoriais complementam as fontes. #}
+        {% if page.related_guide|default(null) %}
+        <aside class="notice" aria-labelledby="related-guide-heading">
+            <h2 id="related-guide-heading">{{ {pt: 'Entenda o conceito', en: 'Understand the topic', es: 'Entiende el concepto'}[page.language_code] }}</h2>
+            <p><a href="/{{ page.language_code }}/p/{{ page.related_guide.slug|url_encode }}">{{ page.related_guide.title }}</a></p>
+            {% if page.related_guide.summary %}<p>{{ page.related_guide.summary }}</p>{% endif %}
+        </aside>
+        {% endif %}
         {% include 'page-references.twig' with {blocks: page.blocks, language: page.language_code} only %}
         {% include 'page-evidence.twig' with {evidence: page.evidence|default(null), language: page.language_code} only %}
     </article>

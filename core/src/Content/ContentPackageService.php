@@ -25,7 +25,11 @@ final class ContentPackageService
         $localizations->execute(['page'=>$pageId]);$published=$localizations->fetchAll(PDO::FETCH_ASSOC);if($published===[])return null;
         $folder=$this->safeFolder($pageId);$files=[];$pageLocalizations=[];$imageIds=[];
         foreach($published as $revision){$language=self::LANGUAGES[$revision['language_code']]??$revision['language_code'];$pageLocalizations[]=['language'=>$language,'slug'=>$revision['slug'],'published_revision_id'=>$revision['revision_id']];$blocks=$this->db->prepare('SELECT id,type,position,data FROM blocks WHERE page_revision_id=:revision ORDER BY position');$blocks->execute(['revision'=>$revision['revision_id']]);$blockRows=array_map(static fn(array $block):array=>['id'=>$block['id'],'type'=>$block['type'],'position'=>(int)$block['position'],'data'=>json_decode($block['data'],true,512,JSON_THROW_ON_ERROR)],$blocks->fetchAll(PDO::FETCH_ASSOC));$imageIds=array_merge($imageIds,PackageImages::ids($page,$blockRows));$revisionDocument=['id'=>$revision['revision_id'],'page_id'=>$pageId,'language'=>$language,'number'=>(int)$revision['number'],'status'=>'published','title'=>$revision['title'],'summary'=>$revision['summary'],'created_at'=>$revision['created_at'],'published_at'=>$revision['published_at'],'blocks'=>$blockRows,'references'=>[]];$path=sprintf('pages/%s/revisions/%04d.%s.json',$folder,(int)$revision['number'],$language);$files[$path]=$this->json($revisionDocument);}
-        $pagePath='pages/'.$folder.'/page.json';$files[$pagePath]=$this->json(['id'=>$pageId,'site_id'=>$page['site_id'],'created_at'=>$page['created_at'],'updated_at'=>$page['updated_at'],'localizations'=>$pageLocalizations,'content_type'=>$page['content_type']??'reference','cover_media_id'=>$page['cover_media_id'],'public_status'=>(new PagePublicStatus($this->db))->of($pageId),'editorial_reviewed_at'=>(new PageEditorialReview($this->db))->of($pageId),'evidence'=>$this->portableEvidence($pageId)]);
+        // EN: Export explicit classification; an unclassified legacy article stays unclassified.
+        // PT: Exporta a classificação explícita; artigo antigo sem classificação permanece assim.
+        $meta = (new ArticleEditorial($this->db))->get($pageId);
+        $editorial = $meta['classified'] ? ['kind'=>$meta['kind'], 'related_guide_id'=>$meta['related_guide_id']] : null;
+        $pagePath='pages/'.$folder.'/page.json';$files[$pagePath]=$this->json(['id'=>$pageId,'site_id'=>$page['site_id'],'created_at'=>$page['created_at'],'updated_at'=>$page['updated_at'],'localizations'=>$pageLocalizations,'content_type'=>$page['content_type']??'reference','cover_media_id'=>$page['cover_media_id'],'public_status'=>(new PagePublicStatus($this->db))->of($pageId),'editorial_reviewed_at'=>(new PageEditorialReview($this->db))->of($pageId),'evidence'=>$this->portableEvidence($pageId)] + ($editorial === null ? [] : ['article_editorial'=>$editorial]));
         // Put the binaries in the same integrity inventory as the revision documents.
         // Coloca os arquivos de imagem no mesmo inventário de integridade dos documentos de revisão.
         $assets = [];
@@ -171,6 +175,12 @@ final class ContentPackageService
             $query = $this->db->prepare('UPDATE page_metadata SET content_type=:type WHERE page_id=:page');
             $query->execute(['type'=>$page['content_type'], 'page'=>$page['id']]);
         }
+        // EN: Relations can be imported only after their explicitly classified guide exists at the destination.
+        // PT: Relações só podem ser importadas depois que o guia explicitamente classificado existir no destino.
+        if (isset($page['article_editorial'])) {
+            $metadata = $page['article_editorial'];
+            (new ArticleEditorial($this->db))->save((string) $page['id'], $metadata['kind'], $metadata['related_guide_id'] ?? null);
+        }
         // Packages written before the public status existed omit the key and keep the destination's status.
         // Pacotes anteriores à situação pública omitem a chave e preservam a situação do destino.
         if (array_key_exists('public_status', $page)) {
@@ -205,6 +215,20 @@ final class ContentPackageService
         try{$page=json_decode($files[$path],true,512,JSON_THROW_ON_ERROR);}catch(\Throwable){$result['errors'][]='Página com JSON inválido: '.$path;return;}$id=(string)($page['id']??'');if($id===''){$result['errors'][]='Página sem identificador: '.$path;return;}$exists=$this->db->prepare('SELECT 1 FROM pages WHERE id=:id');$exists->execute(['id'=>$id]);$action=$exists->fetchColumn()?'update':'create';$result['summary'][$action]++;
         if (array_key_exists('content_type', $page) && !in_array($page['content_type'], self::TYPES, true)) {
             $result['errors'][] = 'Tipo de conteúdo inválido: '.$path;
+        }
+        // EN: Reject invalid or unresolved relationships during preview, before the import transaction.
+        // PT: Rejeita relações inválidas ou sem destino na prévia, antes da transação de importação.
+        if (array_key_exists('article_editorial', $page)) {
+            $meta = $page['article_editorial'];
+            if (!is_array($meta) || !in_array($meta['kind'] ?? null, ['news', 'guide'], true)
+                || (($page['content_type'] ?? 'reference') !== 'article')
+                || (isset($meta['related_guide_id']) && (!is_string($meta['related_guide_id']) || $meta['related_guide_id'] === $id || $meta['kind'] !== 'news'))) {
+                $result['errors'][] = 'Classificação editorial inválida: '.$path;
+            } elseif (isset($meta['related_guide_id'])) {
+                $guide = $this->db->prepare("SELECT 1 FROM article_editorial WHERE page_id=? AND kind='guide'");
+                $guide->execute([$meta['related_guide_id']]);
+                if (!$guide->fetchColumn()) $result['errors'][] = 'Importe o guia relacionado antes da notícia: '.$path;
+            }
         }
         if (array_key_exists('public_status', $page) && !PagePublicStatus::isValid($page['public_status'])) {
             $result['errors'][] = 'Situação pública inválida: '.$path;

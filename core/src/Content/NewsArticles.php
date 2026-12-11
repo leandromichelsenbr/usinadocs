@@ -24,7 +24,7 @@ final class NewsArticles
     {
     }
 
-    public function latest(int $limit, ?string $section = null, string $language = 'pt', ?string $tag = null, int $offset = 0): array
+    public function latest(int $limit, ?string $section = null, string $language = 'pt', ?string $tag = null, int $offset = 0, ?string $kind = null, array $exclude = []): array
     {
         // The localization points to the revision that readers can see. Joining
         // through that pointer keeps drafts out of the homepage and section lists.
@@ -40,12 +40,23 @@ final class NewsArticles
         // A editoria bloqueada deixa de rotular ou agrupar artigos. Eles continuam na lista de últimas matérias.
         // Read hashtags from the public Portuguese snapshot, including when a card links to a translation.
         // Lê as hashtags da versão pública em português, inclusive quando a chamada aponta para uma tradução.
+        // EN: Exclude stable page IDs before LIMIT so section lists can fill without repeating the homepage.
+        // PT: Exclui IDs estáveis antes do LIMIT para preencher as editorias sem repetir a página inicial.
+        $exclude = array_values(array_unique(array_filter($exclude, 'is_string')));
+        $excludedSql = '';
+        // EN: Named placeholders are used elsewhere, so exclusion IDs are safely quoted by PDO.
+        // PT: Os demais parâmetros têm nomes; portanto, os IDs excluídos são escapados com segurança pelo PDO.
+        if ($exclude !== []) {
+            $excludedSql = ' AND pl.page_id NOT IN ('.implode(',', array_map($this->database->quote(...), $exclude)).')';
+        }
         $statement = $this->database->prepare(
             "SELECT pl.page_id, CASE WHEN translated.id IS NULL THEN pl.slug ELSE localized.slug END AS slug,
                  COALESCE(translated.title, r.title) AS title,
                  COALESCE(translated.summary, r.summary) AS summary,
                  COALESCE(translated.language_code, pl.language_code) AS language,
                  r.published_at, s.slug AS section, c.media_id AS cover_media_id, (alert.page_id IS NOT NULL) AS is_critical,
+                 COALESCE(ae.kind, 'news') AS editorial_kind,
+                 (SELECT group_concat(json_extract(bt.data, '$.body'), ' ') FROM blocks bt WHERE bt.page_revision_id = COALESCE(translated.id, r.id) AND bt.type = 'text') AS reading_text,
                  (SELECT b.data FROM blocks b WHERE b.page_revision_id = r.id AND b.type = 'article_tags'
                    ORDER BY b.position LIMIT 1) AS tags_json
              FROM page_localizations pl
@@ -53,6 +64,7 @@ final class NewsArticles
              LEFT JOIN page_localizations localized ON localized.page_id = pl.page_id AND localized.language_code = :language
              LEFT JOIN page_revisions translated ON translated.id = localized.published_revision_id AND translated.status = 'published'
              JOIN page_metadata m ON m.page_id = pl.page_id
+             LEFT JOIN article_editorial ae ON ae.page_id = pl.page_id
              LEFT JOIN article_section_assignments a ON a.page_id = pl.page_id
              LEFT JOIN editorial_sections s ON s.slug = a.section_slug AND s.blocked = 0
              LEFT JOIN page_covers c ON c.page_id = pl.page_id
@@ -61,14 +73,17 @@ final class NewsArticles
                  AND m.content_type = 'article' AND pl.page_id <> 'page-welcome'
                  AND NOT EXISTS (SELECT 1 FROM hidden_articles h WHERE h.page_id = pl.page_id)
                  AND (:section IS NULL OR s.slug = :section)
+                 AND (:kind IS NULL OR COALESCE(ae.kind, 'news') = :kind)
                  AND (:tag IS NULL OR EXISTS (
                      SELECT 1 FROM json_each(tags_json, '$.tags') AS entry
                      WHERE CASE WHEN entry.type = 'object' THEN json_extract(entry.value, '$.key') END = :tag
                  ))
+             ". $excludedSql ."
              ORDER BY r.published_at DESC, pl.slug ASC
              LIMIT :limit OFFSET :offset"
         );
         $statement->bindValue('language', $language, PDO::PARAM_STR);
+        $statement->bindValue('kind', $kind, $kind === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $statement->bindValue('section', $section, $section === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $statement->bindValue('tag', $tag, $tag === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $statement->bindValue('limit', $limit, PDO::PARAM_INT);
@@ -76,6 +91,11 @@ final class NewsArticles
         $statement->execute();
 
         return array_map(static function (array $article): array {
+            // EN: Estimate from the displayed edition's prose, including the Portuguese fallback.
+            // PT: Estima pelo texto da edição exibida, inclusive quando recorre ao português.
+            $words = preg_match_all('/[\p{L}\p{N}]+/u', (string) ($article['reading_text'] ?? ''));
+            $article['reading_minutes'] = max(1, (int) ceil(($words ?: 0) / 200));
+            unset($article['reading_text']);
             $article['tags'] = ArticleTags::fromData(json_decode((string) $article['tags_json'], true));
             unset($article['tags_json']);
             return $article;
