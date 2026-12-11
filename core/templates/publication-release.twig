@@ -40,6 +40,19 @@
             <button type="submit">Salvar capa</button>
         </form>
     </section>
+    {# EN: The choice is shared across languages and only a published, visible news article can be selected.
+       PT: A escolha é compartilhada entre idiomas e apenas notícias publicadas e visíveis podem ser escolhidas. #}
+    {% if release.editions.pt.page.content_type == 'article' %}
+    <section class="panel" id="destaque" aria-labelledby="featured-heading">
+        <h2 id="featured-heading">Destaque principal</h2>
+        <p>{{ featured ? 'Esta matéria é o destaque principal.' : 'A redação pode escolher uma notícia publicada para o destaque principal.' }} Se não houver destaque válido para o filtro, aparece a notícia mais recente.</p>
+        <form method="post" action="/admin/pages/{{ page_id }}/featured">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="featured" value="{{ featured ? '0' : '1' }}">
+            <button type="submit">{{ featured ? 'Remover destaque' : 'Escolher como destaque' }}</button>
+        </form>
+    </section>
+    {% endif %}
     {# Every content type has a public status. It changes only the reader notice, never the published revisions.
        Todo tipo de conteúdo tem situação pública. Ela altera apenas o aviso ao leitor, nunca as revisões publicadas. #}
     <section class="panel" id="situacao" aria-labelledby="public-status-heading">

@@ -41,6 +41,7 @@
 {# Preserve the archive filter when choosing another interface language or theme.
    Preserva o filtro do arquivo ao escolher outro idioma ou tema. #}
 {% set tag_query = active_tag is not null ? {tag: active_tag, page: tag_page} : {} %}
+{% if active_profile %}{% set tag_query = tag_query|merge({profile: active_profile}) %}{% endif %}
 <!doctype html>
 <html lang="{{ reader_preferences.language_tag }}" data-theme="{{ reader_preferences.theme }}">
 <head>
@@ -116,6 +117,12 @@
         .section-nav { display: flex; flex-wrap: wrap; gap: .35rem clamp(1rem, 3vw, 2.5rem); padding-block: .75rem; border-top: 1px solid #6b876f; }
         .section-nav a { padding-block: .25rem; font-size: .9rem; font-weight: 600; text-decoration: none; }
         .section-nav a:hover, .section-nav a:focus-visible { color: var(--accent); text-decoration: underline; }
+        /* EN: Profile controls remain readable and keyboard accessible on both themes.
+           PT: Os controles de perfil são legíveis e acessíveis por teclado nos dois temas. */
+        .profile-nav { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-bottom:1.2rem; }
+        .profile-note { color: var(--muted); margin: -.5rem 0 1rem; font-size: .9rem; }
+        .profile-nav a { padding:.35rem .7rem; border:1px solid var(--ink); border-radius:2rem; text-decoration:none; }
+        .profile-nav a[aria-current="true"] { background:var(--dark); color:var(--on-dark); }
         /* Keep the lead above the cards so the rest of the list cannot stretch it.
            Mantém o destaque acima das chamadas para que o restante da lista não o estique. */
         main { padding-block: clamp(1.5rem, 3.5vw, 2.75rem); }
@@ -193,6 +200,17 @@
         </div>
     </header>
     <main class="shell" id="conteudo">
+        {# EN: Keep the language and tag while changing profile; reset the archive page when filtering.
+           PT: Mantém idioma e hashtag ao mudar de perfil; reinicia a página do arquivo ao filtrar. #}
+        <nav class="profile-nav" aria-label="{{ news_copy.profile_label }}">
+            <strong>{{ news_copy.profile_label }}</strong>
+            {% set base_profile_query = {lang: reader_preferences.language} %}
+            {% if active_tag %}{% set base_profile_query = base_profile_query|merge({tag: active_tag}) %}{% endif %}
+            {% for key, label in {'': news_copy.profile_all, 'dev-erp': 'Dev / ERP', 'infra-hardware': 'Infra / Hardware', 'ai': news_copy.profile_ai} %}
+                <a href="/?{{ (key ? base_profile_query|merge({profile: key}) : base_profile_query)|url_encode }}"{% if active_profile == key %} aria-current="true"{% endif %}>{{ label }}</a>
+            {% endfor %}
+        </nav>
+        {% if active_profile %}<p class="profile-note">{{ news_copy.profile_note }}</p>{% endif %}
         <section id="ultimas" aria-labelledby="titulo-ultimas">
             <h2 class="section-heading" id="titulo-ultimas">{{ active_tag is not null ? (tag_label is not null ? '#' ~ tag_label : news_copy.hashtag) : news_copy.latest }}</h2>
             {% if latest %}

@@ -13,6 +13,7 @@ use Slim\Views\Twig;
 use UsinaDocs\Core\Authentication\Roles;
 use UsinaDocs\Core\Content\PageCovers;
 use UsinaDocs\Core\Content\PageAlerts;
+use UsinaDocs\Core\Content\NewsFeaturedArticle;
 use UsinaDocs\Core\Content\PageEditorialReview;
 use UsinaDocs\Core\Content\PageEvidence;
 use UsinaDocs\Core\Content\PagePublicStatus;
@@ -34,8 +35,9 @@ final class PublicationRoutes
         PagePublicStatus $status,
         PageEditorialReview $reviews,
         PageEvidence $evidence,
+        NewsFeaturedArticle $featured,
     ): void {
-        $display = static function (ResponseInterface $response, string $pageId, ?string $error = null, ?array $evidenceForm = null) use ($twig, $batch, $media, $alerts, $status, $reviews, $evidence): ResponseInterface {
+        $display = static function (ResponseInterface $response, string $pageId, ?string $error = null, ?array $evidenceForm = null) use ($twig, $batch, $media, $alerts, $status, $reviews, $evidence, $featured): ResponseInterface {
             $release = $batch->preview($pageId);
             if ($release === null) {
                 return $response->withStatus(404);
@@ -46,6 +48,7 @@ final class PublicationRoutes
                 'release' => $release,
                 'images' => $media->all(),
                 'critical' => $alerts->isCritical($pageId),
+                'featured' => $featured->current() === $pageId,
                 'public_status' => $status->of($pageId),
                 'effective_status' => $evidence->effectiveStatus($pageId, $status->of($pageId)),
                 'editorial_reviewed_at' => $reviews->of($pageId),
@@ -86,6 +89,22 @@ final class PublicationRoutes
             }
 
             return $response->withHeader('Location', '/admin/pages/'.$args['id'].'/release')->withStatus(303);
+        });
+
+        // EN: The release screen changes a single shared selection, guarded by the same role and CSRF checks as publication.
+        // PT: A tela de publicação altera uma escolha compartilhada, protegida pelo mesmo papel e token CSRF da publicação.
+        $app->post('/admin/pages/{id}/featured', static function ($request, $response, array $args) use ($featured, $batch, $display) {
+            if (!self::authorizedPost($request)) return $response->withStatus(403);
+            if ($batch->preview($args['id']) === null) return $response->withStatus(404);
+            $action = ((array) $request->getParsedBody())['featured'] ?? null;
+            if (!in_array($action, ['0', '1'], true)) return $response->withStatus(422);
+            try {
+                if ($action === '1') $featured->select($args['id']);
+                else $featured->clear($args['id']);
+            } catch (InvalidArgumentException) {
+                return $display($response->withStatus(422), $args['id'], 'Somente notícias publicadas e visíveis podem ser escolhidas como destaque.');
+            }
+            return $response->withHeader('Location', '/admin/pages/'.$args['id'].'/release#destaque')->withStatus(303);
         });
 
         // Treat the shared alert as an editorial setting, with the same role and token protection as the cover.
