@@ -239,6 +239,20 @@ Um bloco `reference` aponta para `citation_key`. Citações parciais, páginas e
 
 O importador deve verificar MIME, tamanho, checksum e extensão segura antes de gravar qualquer mídia. Arquivos executáveis, caminhos especiais e metadados de licença ausentes devem ser recusados ou marcados para revisão, conforme a política da instalação.
 
+## Formato aceito pela implementação atual
+
+O núcleo PHP (`core/src/Content/ContentPackageService.php`) já exporta e importa este formato. Quem gera pacotes fora do Usina Docs, por exemplo para publicar um artigo pronto, deve seguir estas regras práticas:
+
+- **ZIP sem compressão.** O leitor aceita apenas entradas armazenadas (*stored*, método 0) e sem bit de flags. Um ZIP com *deflate* é recusado com "O ZIP deve usar arquivos armazenados sem compressão".
+- **Identificadores.** As instalações atuais usam prefixos legíveis, como `page-<16 hex>`, `revision-<16 hex>`, `block-<16 hex>` e `media-<16 hex>`. O importador compara os identificadores como texto; UUIDs também são aceitos.
+- **Inventário.** `manifest.json` lista todos os arquivos, exceto ele próprio e `checksums.sha256`. O arquivo `checksums.sha256` lista todos os arquivos, inclusive `manifest.json`.
+- **Idiomas.** `pt-BR`, `en` e `es`. O português é gravado internamente como `pt`.
+- **Campos de `page.json`** além dos mostrados acima: `content_type` (por exemplo `article`), `cover_media_id`, `public_status` (`published`, `review` ou `soon`), `editorial_reviewed_at`, `evidence`, `article_editorial` (`kind`: `news` ou `guide`; `related_guide_id` só para notícias) e `article_section`. A ausência de uma chave preserva o valor do destino; `null` o remove.
+- **`article_section`.** Identificador da editoria do artigo (por exemplo `software-livre-infraestrutura`). A editoria precisa existir e estar ativa no destino; caso contrário, a prévia aponta o erro antes da importação.
+- **Blocos de artigo em uso:** `heading` (`text`), `text` (`body`), `image` (`id`, `alt`, `caption`, `display`), `table` (`headers`, `rows`), `diagram` (`title`, `nodes`, `edges`), `code` (`language`, `code`, `caption`, `result`), `citation`, `notice` (`body`), `reference` (`title`, `url`, `publisher`, `published_on`, `accessed_on`) e `article_tags` (`tags`: `key` e `label`).
+- **Texto formatado.** Blocos `text` e `notice` com `"format": "markdown"` aceitam um subconjunto seguro: parágrafos separados por linha em branco, listas com `- ` ou `1. `, `` `código` ``, `**negrito**`, `*itálico*` e links `[texto](https://...)`. Sem esse campo, o corpo é exibido como texto literal, como antes.
+- **Mídia.** `media/media.json` registra `id`, `original_name`, `mime_type`, `title`, `source_url`, `license_note`, `created_at`, `path`, `sha256` e `bytes`. Imagens JPEG, PNG ou WebP.
+
 ## Integridade, assinatura e importação
 
 1. O exportador cria arquivos JSON determinísticos e calcula SHA-256 para cada arquivo.

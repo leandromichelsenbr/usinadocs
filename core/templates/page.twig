@@ -108,6 +108,10 @@
         .tok-number { color: #f78c6c; text-decoration: underline dotted; }
         .tok-comment { color: #9aa7bd; font-style: italic; }
         .code-result { background: light-dark(#eef2f7, #1c2636); color: inherit; white-space: pre-wrap; }
+        /* EN: Markdown text keeps the article rhythm; inline code reuses the code palette. PT: O texto em Markdown mantém o ritmo do artigo; o código em linha reutiliza a paleta de código. */
+        .rich-text ul, .rich-text ol, .notice ul, .notice ol { padding-inline-start: 1.4rem; } .rich-text li + li { margin-top: .35rem; }
+        .rich-text code, .notice code { font: .92em ui-monospace, monospace; background: light-dark(#eef2f7, #1c2636); padding: .1em .35em; border-radius: .3em; overflow-wrap: anywhere; }
+        .notice p { margin: 0; }
         /* Technical blocks: the signature reuses the code palette; the open method is marked by its border and summary, not by color alone.
            Blocos técnicos: a assinatura reaproveita a paleta do código; o método aberto é marcado pela borda e pelo resumo, não só pela cor. */
         .signature { white-space: pre-wrap; }
@@ -181,7 +185,13 @@
                     {% if block.data.title %}<h2>{{ block.data.title }}</h2>{% endif %}
                     {# EN: Inline HTTPS links retain attribution without exposing stored markup.
                        PT: Links HTTPS no texto preservam a atribuição sem exibir marcação armazenada. #}
+                    {# EN: Opt-in Markdown keeps paragraphs, lists and emphasis; plain bodies stay exactly as before.
+                       PT: O Markdown opcional preserva parágrafos, listas e ênfase; textos simples continuam exatamente como antes. #}
+                    {% if block.data.format|default('') == 'markdown' and block.data.inlines|default([]) is empty %}
+                    <div class="rich-text">{{ block.data.body|editorial_markdown }}</div>
+                    {% else %}
                     <p>{% if block.data.inlines|default([]) is not empty %}{% for part in block.data.inlines %}{% if part.url|default('') starts with 'https://' %}<a href="{{ part.url }}" rel="noopener noreferrer">{{ part.text }}</a>{% else %}{{ part.text }}{% endif %}{% endfor %}{% else %}{{ block.data.body }}{% if block.data.source_url|default('') starts with 'https://' %} <a href="{{ block.data.source_url }}" rel="noopener noreferrer">{{ block.data.source_label|default(copy.source) }}</a>{% endif %}{% endif %}</p>
+                    {% endif %}
                 {% elseif block.type == 'heading' %}
                     <h2>{{ block.data.text }}</h2>
                 {% elseif block.type == 'code' %}
@@ -238,7 +248,7 @@
                         {% if block.data.caption %}<figcaption>{{ block.data.caption }}</figcaption>{% endif %}
                     </figure>
                 {% elseif block.type == 'notice' %}
-                    <aside class="notice">{{ block.data.body }}</aside>
+                    <aside class="notice">{% if block.data.format|default('') == 'markdown' %}{{ block.data.body|editorial_markdown }}{% else %}{{ block.data.body }}{% endif %}</aside>
                 {% elseif block.type in ['signature', 'parameters', 'method', 'list', 'related'] %}
                     {% include 'page-technical-block.twig' with {block: block, language: page.language_code} only %}
                 {% elseif block.type == 'missing_artifact' %}

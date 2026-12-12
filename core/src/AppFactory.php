@@ -116,6 +116,11 @@ final class AppFactory
         // EN: Code examples are highlighted on the server; the filter returns escaped HTML, so it is marked safe.
         // PT: Exemplos de código são destacados no servidor; o filtro devolve HTML escapado, por isso é marcado como seguro.
         $twig->getEnvironment()->addFilter(new \Twig\TwigFilter('highlight_code', CodeHighlighter::highlight(...), ['is_safe' => ['html']]));
+        // EN: Text and notice blocks that declare "format": "markdown" are rendered by a fixed-tag subset; the
+        // renderer escapes the source itself, so its output is safe HTML.
+        // PT: Blocos de texto e de aviso que declaram "format": "markdown" usam um subconjunto com tags fixas; o
+        // renderizador escapa o texto de origem, por isso sua saída é HTML seguro.
+        $twig->getEnvironment()->addFilter(new \Twig\TwigFilter('editorial_markdown', \UsinaDocs\Core\Presentation\EditorialMarkdown::render(...), ['is_safe' => ['html']]));
         if (session_status() !== PHP_SESSION_ACTIVE) {
             if ($useOAuth) {
                 session_name('usinadocs_oauth');
