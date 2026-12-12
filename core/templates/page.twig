@@ -80,14 +80,19 @@
         @media (max-width: 38rem) { header { flex-wrap: wrap; } .reader-tools { justify-items: start; } }
         .editorial-media { margin: 0; }
         .editorial-media figcaption { margin-block: .45rem; font-size: .9rem; }
-        /* EN: Illustrations sit beside prose; technical figures retain their natural layout.
-           PT: Ilustrações acompanham o texto; figuras técnicas mantêm seu layout natural. */
-        .article-illustration { float: right; clear: both; width: min(36%, 15rem); margin: .2rem 0 1rem 1.4rem; }
+        /* EN: Limit decorative illustrations independently of their original pixel dimensions,
+           while leaving technical figures at readable sizes. Smaller mobile images preserve prose space.
+           PT: Limita ilustrações decorativas independentemente da resolução original,
+           mantendo figuras técnicas legíveis. Imagens menores no celular preservam espaço para o texto. */
+        .article-illustration { float: right; clear: both; width: min(28%, 11rem); margin: .2rem 0 1rem 1.4rem; }
         .article-illustration--left { float: left; margin: .2rem 1.4rem 1rem 0; }
         .article-illustration .content-image { width: 100%; height: auto; border: 0; border-radius: .5rem; }
         .article-illustration figcaption { font-size: .75rem; line-height: 1.4; color: light-dark(#526174, #bfccdc); }
         article::after { content: ''; display: table; clear: both; }
-        @media (max-width: 38rem) { .article-illustration, .article-illustration--left { float: none; width: min(70%, 15rem); margin: 1rem auto; } }
+        @media (max-width: 38rem) { .article-illustration, .article-illustration--left { float: none; width: min(45%, 10rem); margin: 1rem auto; } }
+        /* EN: The expanded view fits the viewport, rather than opening the original file at full size.
+           PT: A visualização ampliada cabe na tela, em vez de abrir o arquivo em tamanho original. */
+        .image-modal img { max-width: 100%; max-height: calc(100% - 4rem); width: auto; object-fit: contain; }
         .youtube-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; }
         .article-byline { display: grid; gap: .3rem; border-block: 1px solid light-dark(#c7d2e5, #32435d); padding: .75rem 0; margin-block: 1rem; font-size: .92rem; }
         .article-byline a { color: inherit; text-underline-offset: .2em; }
