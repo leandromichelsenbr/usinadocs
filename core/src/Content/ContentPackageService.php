@@ -29,7 +29,7 @@ final class ContentPackageService
         // PT: Exporta a classificação explícita; artigo antigo sem classificação permanece assim.
         $meta = (new ArticleEditorial($this->db))->get($pageId);
         $editorial = $meta['classified'] ? ['kind'=>$meta['kind'], 'related_guide_id'=>$meta['related_guide_id']] : null;
-        $pagePath='pages/'.$folder.'/page.json';$files[$pagePath]=$this->json(['id'=>$pageId,'site_id'=>$page['site_id'],'created_at'=>$page['created_at'],'updated_at'=>$page['updated_at'],'localizations'=>$pageLocalizations,'content_type'=>$page['content_type']??'reference','cover_media_id'=>$page['cover_media_id'],'public_status'=>(new PagePublicStatus($this->db))->of($pageId),'editorial_reviewed_at'=>(new PageEditorialReview($this->db))->of($pageId),'evidence'=>$this->portableEvidence($pageId)] + ($editorial === null ? [] : ['article_editorial'=>$editorial]));
+        $pagePath='pages/'.$folder.'/page.json';$files[$pagePath]=$this->json(['id'=>$pageId,'site_id'=>$page['site_id'],'created_at'=>$page['created_at'],'updated_at'=>$page['updated_at'],'localizations'=>$pageLocalizations,'content_type'=>$page['content_type']??'reference','cover_media_id'=>$page['cover_media_id'],'public_status'=>(new PagePublicStatus($this->db))->of($pageId),'editorial_reviewed_at'=>(new PageEditorialReview($this->db))->of($pageId),'evidence'=>$this->portableEvidence($pageId)] + ($editorial === null ? [] : ['article_editorial'=>$editorial]) + $this->portableSection($pageId, $page['content_type'] ?? null));
         // Put the binaries in the same integrity inventory as the revision documents.
         // Coloca os arquivos de imagem no mesmo inventário de integridade dos documentos de revisão.
         $assets = [];
@@ -167,6 +167,19 @@ final class ContentPackageService
         return $evidence;
     }
 
+    /**
+     * EN: Articles carry their editorial section by slug, so a restored or migrated article returns to the
+     * same homepage section. Other content types omit the key because sections belong only to articles.
+     * PT: Artigos levam a editoria pelo identificador, para que um artigo restaurado ou migrado volte à mesma
+     * seção da capa. Outros tipos omitem a chave, porque editorias pertencem apenas a artigos.
+     */
+    private function portableSection(string $pageId, ?string $contentType): array
+    {
+        if ($contentType !== 'article') return [];
+
+        return ['article_section' => (new ArticleSections($this->db))->sectionFor($pageId)];
+    }
+
     private function applyPageMetadata(array $page): void
     {
         // A legacy package can update the text without resetting its destination's type or cover.
@@ -174,6 +187,13 @@ final class ContentPackageService
         if (isset($page['content_type'])) {
             $query = $this->db->prepare('UPDATE page_metadata SET content_type=:type WHERE page_id=:page');
             $query->execute(['type'=>$page['content_type'], 'page'=>$page['id']]);
+        }
+        // EN: The section is assigned after the content type, because only articles can hold one. A missing key
+        // (older packages) keeps the destination's section; null removes it.
+        // PT: A editoria é atribuída depois do tipo de conteúdo, porque só artigos podem tê-la. A chave ausente
+        // (pacotes antigos) preserva a editoria do destino; null a remove.
+        if (array_key_exists('article_section', $page)) {
+            (new ArticleSections($this->db))->assign((string) $page['id'], (string) ($page['article_section'] ?? ''));
         }
         // EN: Relations can be imported only after their explicitly classified guide exists at the destination.
         // PT: Relações só podem ser importadas depois que o guia explicitamente classificado existir no destino.
@@ -228,6 +248,17 @@ final class ContentPackageService
                 $guide = $this->db->prepare("SELECT 1 FROM article_editorial WHERE page_id=? AND kind='guide'");
                 $guide->execute([$meta['related_guide_id']]);
                 if (!$guide->fetchColumn()) $result['errors'][] = 'Importe o guia relacionado antes da notícia: '.$path;
+            }
+        }
+        // EN: Validate the section during preview so an unknown or blocked section never aborts the transaction later.
+        // PT: Valida a editoria na prévia para que uma editoria inexistente ou bloqueada nunca derrube a transação depois.
+        if (array_key_exists('article_section', $page) && $page['article_section'] !== null) {
+            $section = $page['article_section'];
+            $sections = new ArticleSections($this->db);
+            if (!is_string($section) || ($page['content_type'] ?? 'reference') !== 'article') {
+                $result['errors'][] = 'Editoria inválida: '.$path;
+            } elseif (!$sections->canAssign($action === 'update' ? $id : null, $section)) {
+                $result['errors'][] = 'Editoria inexistente ou bloqueada no destino ('.$section.'): '.$path;
             }
         }
         if (array_key_exists('public_status', $page) && !PagePublicStatus::isValid($page['public_status'])) {
