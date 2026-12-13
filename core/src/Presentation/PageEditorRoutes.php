@@ -16,16 +16,17 @@ use UsinaDocs\Core\Content\ArticleTags;
 use UsinaDocs\Core\Content\EditorialService;
 use UsinaDocs\Core\Content\ReusableArtifactService;
 use UsinaDocs\Core\Media\MediaLibrary;
+use UsinaDocs\Core\Social\SocialPublication;
 
 final class PageEditorRoutes
 {
     public static function register(
         App $app, Twig $twig, EditorialService $editorial, ReusableArtifactService $artifacts,
-        MediaLibrary $media, ArticleSections $sections, ArticleEditorial $articleEditorial,
+        MediaLibrary $media, ArticleSections $sections, ArticleEditorial $articleEditorial, SocialPublication $social,
     ): void {
         // The same form serves new pages and each draft edition, while interface language is a separate preference.
         // O mesmo formulário atende páginas novas e cada edição em rascunho. O idioma da interface é uma preferência separada.
-        $form = static function (ServerRequestInterface $request, ResponseInterface $response, array $args, array $submitted = []) use ($twig, $editorial, $artifacts, $media, $sections, $articleEditorial): ResponseInterface {
+        $form = static function (ServerRequestInterface $request, ResponseInterface $response, array $args, array $submitted = []) use ($twig, $editorial, $artifacts, $media, $sections, $articleEditorial, $social): ResponseInterface {
             if (!Roles::canEdit($_SESSION['user'] ?? null)) return $response->withHeader('Location', '/login')->withStatus(302);
 
             $id = $args['id'] ?? null;
@@ -50,12 +51,13 @@ final class PageEditorRoutes
                 'submitted' => $submitted,
                 'missing' => $missing, 'section_error' => $failed,
                 'article_editorial' => $id === null ? ['kind' => 'news', 'related_guide_id' => null] : $articleEditorial->get($id),
+                'social_opt_out' => $submitted['social_opt_out'] ?? ($id !== null && $social->optedOut($id)),
                 'available_guides' => $articleEditorial->publishedGuides($id),
                 'sections' => $sections->availableFor($id), 'selected_section' => $id === null ? null : $sections->sectionFor($id),
             ])->withHeader('Cache-Control', 'no-store');
         };
 
-        $save = static function (ServerRequestInterface $request, ResponseInterface $response, array $args) use ($editorial, $sections, $form, $articleEditorial): ResponseInterface {
+        $save = static function (ServerRequestInterface $request, ResponseInterface $response, array $args) use ($editorial, $sections, $form, $articleEditorial, $social): ResponseInterface {
             if (!Roles::canEdit($_SESSION['user'] ?? null)) return $response->withHeader('Location', '/login')->withStatus(302);
 
             $id = $args['id'] ?? null;
@@ -79,6 +81,11 @@ final class PageEditorRoutes
                 'title' => $title, 'summary' => $summary, 'slug' => $slug,
                 'content_type' => $contentType, 'blocks' => is_array($blocks) ? $blocks : [],
             ];
+            // Older forms omit the marker and leave the saved article preference untouched.
+            // Formulários antigos omitem o marcador e preservam a preferência existente.
+            if (($input['social_option_present'] ?? null) === '1') {
+                $submitted['social_opt_out'] = ($input['social_opt_out'] ?? null) === '1';
+            }
             if (is_string($tagInput)) {
                 $submitted['tag_input'] = $tagInput;
             }
@@ -118,6 +125,9 @@ final class PageEditorRoutes
             } else {
                 $editorial->setContentType($id, $contentType);
                 $editorial->updateLocalizedDraft($id, $language, $title, $summary, '', '');
+            }
+            if ($contentType === 'article' && isset($submitted['social_opt_out'])) {
+                $social->setOptOut($id, $submitted['social_opt_out']);
             }
             if ($contentType === 'article' && is_string($kind)) {
                 $articleEditorial->save($id, $kind, $guide === '' ? null : $guide);

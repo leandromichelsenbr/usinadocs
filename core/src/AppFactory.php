@@ -56,6 +56,8 @@ use UsinaDocs\Core\Presentation\SitemapRoutes;
 use UsinaDocs\Core\Security\CsrfToken;
 use UsinaDocs\Core\Presentation\SocialRoutes;
 use UsinaDocs\Core\Social\ArticleLinks;
+use UsinaDocs\Core\Social\LinkedInOAuth;
+use UsinaDocs\Core\Social\SocialEnvironment;
 use UsinaDocs\Core\Social\SocialPublication;
 use Twig\TwigFunction;
 
@@ -162,9 +164,11 @@ final class AppFactory
         AuthorRoutes::register($app, $twig, new AuthorDirectory($database));
         $engagement = new ArticleEngagement($database);
         ArticleEngagementRoutes::register($app, $twig, $engagement, $repository);
-        // Channel management and the reader URLs share the publication instance, without loading API tokens in PHP-FPM.
-        // O gerenciamento dos canais e os links públicos usam a mesma instalação, sem carregar tokens de API no PHP-FPM.
-        SocialRoutes::register($app, $twig, new SocialPublication($database));
+        // OAuth runs only in its admin routes. Configuration errors fail closed without breaking public articles.
+        // OAuth roda apenas nas rotas administrativas. Erros de configuração bloqueiam a integração sem quebrar os artigos.
+        $social = new SocialPublication($database);
+        try { $socialEnv = SocialEnvironment::load($_ENV); } catch (\RuntimeException) { $socialEnv = []; }
+        SocialRoutes::register($app, $twig, $social, new LinkedInOAuth($database, $socialEnv), $socialEnv);
         $publicOrigin = ArticleLinks::origin($_ENV['USINADOCS_PUBLIC_ORIGIN'] ?? '');
         // Enable indexing only after the installation declares its public URL.
         // Habilita a indexação somente depois que a instalação declara sua URL pública.
@@ -185,7 +189,7 @@ final class AppFactory
         if ($news !== null) {
             ArticleTagLabelRoutes::register($app, $twig, $tagLabels);
         }
-        PageEditorRoutes::register($app, $twig, $editorial, $artifacts, $media, $sections, new ArticleEditorial($database));
+        PageEditorRoutes::register($app, $twig, $editorial, $artifacts, $media, $sections, new ArticleEditorial($database), $social);
         $app->add(ReaderPreferences::middleware($twig));
         $app->add(static function (ServerRequestInterface $request, $next) use ($twig, $appearance): ResponseInterface {
             // A request sees one saved identity across its page, icon and logo components.

@@ -82,6 +82,15 @@
                 <small id="article-tags-hint" class="hint">{{ fields.article_tags_hint }}</small>
             </label>
         {% endif %}
+        {# This setting applies to the whole article, not just this translation.
+           Esta configuração vale para o artigo inteiro, não apenas para a tradução. #}
+        {% if news_hashtags %}
+            <input type="hidden" name="social_option_present" value="1">
+            <label style="display:flex;gap:.5rem;align-items:center">
+                <input style="width:auto" type="checkbox" name="social_opt_out" value="1"{% if social_opt_out %} checked{% endif %}>
+                {{ {pt:'Não divulgar este artigo nas redes sociais',en:'Do not share this article on social networks',es:'No divulgar este artículo en las redes sociales'}[locale] }}
+            </label>
+        {% endif %}
         <label>{{ labels.title }} <input name="title" required value="{{ submitted.title ?? page.title|default('') }}"></label>
         {% if not page %}<label>{{ fields.address }} <input name="slug" value="{{ submitted.slug|default('') }}" required pattern="[a-z0-9-]+"></label>{% endif %}
         <label>{{ fields.summary }} <textarea name="summary">{{ submitted.summary ?? page.summary|default('') }}</textarea></label>

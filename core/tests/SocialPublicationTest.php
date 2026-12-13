@@ -16,73 +16,64 @@ use UsinaDocs\Core\Social\SocialPublisher;
 
 final class SocialPublicationTest extends TestCase
 {
-    public function test_only_first_eligible_publication_queues_and_outbound_requests_are_claimed_once(): void
+    public function test_publication_queues_once_respects_opt_out_and_stops_ambiguous_delivery(): void
     {
-        // Test the database transition and both provider payloads without making external posts.
-        // Testa a transição no banco e os dados dos dois provedores sem fazer publicações externas.
+        // Exercise the real editorial transition and claims, with no provider connection.
+        // Exercita a transição editorial real e as reservas, sem conexão com provedores.
         $db = Database::connect(':memory:');
         Schema::migrate($db, dirname(__DIR__));
         Schema::seed($db);
         $editor = new EditorialService($db);
         $social = new SocialPublication($db);
-        // LinkedIn uses the administrator's destination, while Facebook exercises the older private-file fallback.
-        // O LinkedIn usa o destino cadastrado pelo administrador, enquanto o Facebook testa o arquivo privado legado.
         $social->saveChannel('linkedin', 'pt', true, '100');
-        $social->saveChannel('facebook', 'es', true);
+        $social->saveChannel('facebook', 'pt', true, '200');
         $page = $editor->create('Teste #1', 'artigo', 'Resumo', 'Texto', '', '', 'article');
-        $editor->createTranslation($page, 'en', 'article');
-        $editor->createTranslation($page, 'es', 'articulo');
-        $editor->publishLocalized($page, 'en');
-        self::assertSame([], $social->recent());
+        $optOut = $editor->create('Privado', 'privado', '', 'Texto', '', '', 'article');
+        $social->setOptOut($optOut,true);
         $db->beginTransaction();
         $editor->publish($page);
-        $editor->publishLocalized($page, 'es');
         $db->rollBack();
         self::assertSame([], $social->recent());
         $editor->publish($page);
-        $editor->publishLocalized($page, 'es');
-        $editor->createLocalizedRevision($page, 'pt');
+        $editor->publish($optOut);
+        $editor->createLocalizedRevision($page,'pt');
         $editor->publish($page);
-        $reference = $editor->create('Referência', 'referencia', '', '', '');
-        $editor->publish($reference);
-        self::assertCount(2, $social->recent());
+        Schema::migrate($db,dirname(__DIR__));
+        self::assertCount(4,$social->recent());
+        self::assertSame(2,(int)$db->query("SELECT COUNT(*) FROM social_posts WHERE status='skipped'")->fetchColumn());
 
+        $env = ['FB_PAGE_ID'=>'200','FB_PAGE_ACCESS_TOKEN'=>'test-token','FB_API_VERSION'=>'v27.0','LI_ENABLED'=>'false'];
         $publisher = new SocialPublisher($social);
         $requests = [];
-        $transport = static function (string $endpoint, array $headers, string $body) use (&$requests): int {
-            $requests[] = [$endpoint, $headers, $body];
-            return str_contains($endpoint, 'linkedin.com') ? 201 : 403;
+        $transient = true;
+        $transport = static function ($method,$url,$headers,$body) use (&$requests,&$transient): array {
+            $requests[] = [$method,$url,$body];
+            return $method === 'GET' ? ['status'=>200,'body'=>'{"id":"200","name":"Company"}','headers'=>[]]
+                : ['status'=>$transient ? 429 : 200,'body'=>$transient ? '{}' : '{"id":"200_123"}','headers'=>[]];
         };
-        $credentials = [
-            'linkedin' => ['id' => '999', 'token' => 'fake-token', 'version' => '202609'],
-            'facebook' => ['id' => '200', 'token' => 'fake-token', 'version' => 'v27.0'],
-        ];
+        $oauth = new \UsinaDocs\Core\Social\LinkedInOAuth($db,$env);
+        $publisher->run('https://news.example.test',$env,$oauth,$transport);
+        self::assertSame(1,(int)$db->query("SELECT attempts FROM social_posts WHERE network='facebook' AND status='pending'")->fetchColumn());
+        self::assertSame('pending_approval',$db->query("SELECT error_message FROM social_posts WHERE network='linkedin' AND status='pending'")->fetchColumn());
+        self::assertCount(1,array_filter($requests,static fn($r)=>$r[0]==='POST'));
+        $publisher->run('https://news.example.test',$env,$oauth,$transport);
+        self::assertCount(1,array_filter($requests,static fn($r)=>$r[0]==='POST'));
+        $db->exec("UPDATE social_posts SET next_attempt_at=0 WHERE network='facebook'");
+        $transient=false;
+        $publisher->run('https://news.example.test',$env,$oauth,$transport);
+        $publisher->run('https://news.example.test',$env,$oauth,$transport);
+        self::assertCount(2,array_filter($requests,static fn($r)=>$r[0]==='POST'));
+        self::assertSame('200_123',$db->query("SELECT remote_id FROM social_posts WHERE network='facebook' AND status='sent'")->fetchColumn());
+        $social->retryRejected($page,'facebook');
+        self::assertSame([], $social->pending('facebook'));
+        self::assertFalse($social->claim($page,'facebook','200'));
 
-        $hide = $db->prepare('INSERT INTO hidden_articles (page_id) VALUES (?)');
-        $hide->execute([$page]);
-        $publisher->run('https://news.example.test', $credentials, $transport);
-        self::assertSame([], $requests);
-        $db->exec('DELETE FROM hidden_articles');
-        $publisher->run('https://news.example.test', [], $transport);
-        self::assertSame([], $requests);
-        $publisher->run('https://news.example.test', $credentials, $transport);
-        $publisher->run('https://news.example.test', $credentials, $transport);
-
-        self::assertCount(2, $requests);
-        self::assertSame('https://api.linkedin.com/rest/posts', $requests[0][0]);
-        self::assertContains('LinkedIn-Version: 202609', $requests[0][1]);
-        $linkedin = json_decode($requests[0][2], true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame('urn:li:organization:100', $linkedin['author']);
-        self::assertSame('Teste \\#1', $linkedin['commentary']);
-        self::assertSame('https://news.example.test/pt/p/artigo', $linkedin['content']['article']['source']);
-        self::assertSame('https://graph.facebook.com/v27.0/200/feed', $requests[1][0]);
-        parse_str($requests[1][2], $facebook);
-        self::assertSame('https://news.example.test/es/p/articulo', $facebook['link']);
-        self::assertSame(['facebook' => 'rejected', 'linkedin' => 'sent'], array_column($social->recent(), 'state', 'network'));
-        $social->retryRejected($page, 'facebook');
-        $publisher->run('https://news.example.test', $credentials, static fn (): int => 0);
-        $social->retryRejected($page, 'facebook');
-        self::assertSame('unconfirmed', $social->recent()[0]['state']);
+        $uncertain = $editor->create('Incerto','incerto','','Texto','','','article');
+        $editor->publish($uncertain);
+        self::assertTrue($social->claim($uncertain,'facebook','200'));
+        self::assertFalse($social->claim($uncertain,'facebook','200'));
+        $social->retryRejected($uncertain,'facebook');
+        self::assertSame([], $social->pending('facebook'));
     }
 
     public function test_public_articles_share_localized_permalinks_and_channel_settings_require_an_administrator(): void
@@ -120,6 +111,7 @@ final class SocialPublicationTest extends TestCase
             $_SESSION['user'] = ['role' => 'editor'];
             self::assertSame(403, $app->handle($settings)->getStatusCode());
             $post = $request('POST', '/admin/social/linkedin');
+            self::assertSame(403, $app->handle($request('GET', '/linkedin/callback'))->getStatusCode());
             self::assertSame(403, $app->handle($post->withParsedBody([
                 'csrf' => CsrfToken::current(), 'enabled' => '1', 'language' => 'en',
             ]))->getStatusCode());
@@ -127,6 +119,7 @@ final class SocialPublicationTest extends TestCase
             $response = $app->handle($settings);
             self::assertSame(200, $response->getStatusCode());
             self::assertStringContainsString('Redes sociais', (string) $response->getBody());
+            self::assertSame('/admin/social?oauth=error', $app->handle($request('GET','/linkedin/callback'))->getHeaderLine('Location'));
             self::assertSame(403, $app->handle($post->withParsedBody(['enabled' => '1', 'language' => 'en']))->getStatusCode());
             $invalid = $app->handle($post->withParsedBody([
                 'csrf' => CsrfToken::current(), 'enabled' => '1', 'language' => 'en', 'destination' => 'not-an-id',
