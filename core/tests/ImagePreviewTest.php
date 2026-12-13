@@ -41,7 +41,7 @@ final class ImagePreviewTest extends TestCase
             $request = static fn (string $method, string $suffix) =>
                 $factory->createServerRequest($method, 'https://example.test/media/'.$id.$suffix);
 
-            $response = $app->handle($request('GET', '/preview/256'));
+            $response = $app->handle($request('GET', '?preview=256'));
             $body = (string) $response->getBody();
             self::assertSame(200, $response->getStatusCode());
             self::assertSame('image/webp', $response->getHeaderLine('Content-Type'));
@@ -54,10 +54,11 @@ final class ImagePreviewTest extends TestCase
             // EN: A repeat visit may reuse the derivative and the original stays byte-identical.
             // PT: Uma nova visita pode reutilizar a miniatura e o original continua idêntico byte a byte.
             self::assertSame('public, max-age=604800', $response->getHeaderLine('Cache-Control'));
-            self::assertSame($body, (string) $app->handle($request('GET', '/preview/256'))->getBody());
-            self::assertSame('', (string) $app->handle($request('HEAD', '/preview/256'))->getBody());
+            self::assertSame($body, (string) $app->handle($request('GET', '?preview=256'))->getBody());
+            self::assertSame('', (string) $app->handle($request('HEAD', '?preview=256'))->getBody());
             self::assertSame($original, (string) $app->handle($request('GET', ''))->getBody());
-            self::assertSame(404, $app->handle($request('GET', '/preview/257'))->getStatusCode());
+            self::assertSame(404, $app->handle($request('GET', '?preview=257'))->getStatusCode());
+            self::assertSame(404, $app->handle($request('GET', '?preview[]=256'))->getStatusCode());
         } finally {
             foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST) as $entry) {
                 $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());

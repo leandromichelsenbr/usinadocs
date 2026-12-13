@@ -67,8 +67,8 @@ final class SiteAppearanceTest extends TestCase
             $page = $app->handle($request('GET', '/pt/p/bem-vindo')->withQueryParams(['theme' => 'dark']));
             $html = (string) $page->getBody();
             self::assertStringContainsString('Portal de teste', $html);
-            self::assertStringContainsString('class="site-logo-light" src="/media/'.$light.'/preview/768"', $html);
-            self::assertStringContainsString('class="site-logo-dark" src="/media/'.$dark.'/preview/768"', $html);
+            self::assertStringContainsString('class="site-logo-light" src="/media/'.$light.'?preview=768"', $html);
+            self::assertStringContainsString('class="site-logo-dark" src="/media/'.$dark.'?preview=768"', $html);
             // Both theme images remain inside the homepage link.
             // As imagens dos dois temas ficam dentro do link para a página inicial.
             self::assertMatchesRegularExpression('~<a class="site-logo-link" href="/"[^>]*>[^<]*<span class="site-logo">.*?site-logo-light.*?site-logo-dark.*?</span>[^<]*</a>~s', $html);

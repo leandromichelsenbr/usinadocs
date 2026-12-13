@@ -250,7 +250,7 @@
                         {% elseif illustration %}
                             {# EN: Download a smaller copy inline and open the original only when enlarged.
                                PT: Baixa uma cópia menor no texto e abre o original apenas ao ampliar. #}
-                            <img src="{{ image_url }}/preview/320" srcset="{{ image_url }}/preview/320 1x, {{ image_url }}/preview/640 2x"
+                            <img src="{{ image_url }}?preview=320" srcset="{{ image_url }}?preview=320 1x, {{ image_url }}?preview=640 2x"
                                  alt="{{ image_alt }}" loading="lazy" decoding="async" class="content-image" data-image-src="{{ image_url }}">
                         {% else %}
                             <img src="{{ image_url }}" alt="{{ image_alt }}" loading="lazy" class="content-image" data-image-src="{{ image_url }}">

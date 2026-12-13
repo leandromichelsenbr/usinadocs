@@ -273,13 +273,17 @@ final class AppFactory
                 ? $response->withStatus(204)
                 : $response->withHeader('Location', '/media/'.rawurlencode($icon))->withHeader('Cache-Control', 'no-store')->withStatus(302);
         });
-        $app->get('/media/{id}', static function ($request,$response,array $a) use ($media) { $item=$media->find($a['id']);if($item===null||!is_file($media->path($item)))return$response->withStatus(404);$stream=fopen($media->path($item),'rb');$response->getBody()->write((string)stream_get_contents($stream));fclose($stream);return$response->withHeader('Content-Type',$item['mime_type'])->withHeader('Content-Length',(string)$item['byte_size']);});
-
-        $app->map(['GET', 'HEAD'], '/media/{id}/preview/{width}', static function (
+        // EN: Use the existing media path so deployments that only rewrite /media/{id} also serve previews.
+        // PT: Reutiliza o caminho de mídia para que instalações que só reescrevem /media/{id} também entreguem miniaturas.
+        $app->map(['GET', 'HEAD'], '/media/{id}', static function (
             ServerRequestInterface $request, ResponseInterface $response, array $arguments
         ) use ($media): ResponseInterface {
+            $width = $request->getQueryParams()['preview'] ?? null;
+            if ($width !== null && (!is_string($width) || !ImagePreview::supportsWidth($width))) {
+                return $response->withStatus(404);
+            }
             $item = $media->find($arguments['id']);
-            if ($item === null || !ImagePreview::supportsWidth($arguments['width'])) {
+            if ($item === null) {
                 return $response->withStatus(404);
             }
             $source = $media->path($item);
@@ -289,11 +293,13 @@ final class AppFactory
 
             // EN: Stream a cached preview where available and use the original if generation is unavailable.
             // PT: Transmite a miniatura em cache quando disponível e usa o original se a geração estiver indisponível.
-            $preview = ImagePreview::path($source, (int) $arguments['width']);
+            $preview = $width === null ? null : ImagePreview::path($source, (int) $width);
             $response = $response
                 ->withHeader('Content-Type', $preview === null ? $item['mime_type'] : 'image/webp')
-                ->withHeader('Content-Length', (string) filesize($preview ?? $source))
-                ->withHeader('Cache-Control', $preview === null ? 'no-cache' : 'public, max-age=604800');
+                ->withHeader('Content-Length', (string) filesize($preview ?? $source));
+            if ($width !== null) {
+                $response = $response->withHeader('Cache-Control', $preview === null ? 'no-cache' : 'public, max-age=604800');
+            }
             if ($request->getMethod() === 'HEAD') {
                 return $response;
             }
