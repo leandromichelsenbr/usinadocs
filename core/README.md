@@ -164,7 +164,9 @@ A operação usa o cron, mesmo sem acessar o painel. Um destino precisa coincidi
 configuração privada e o painel. Nenhum dos publicadores aceita perfil pessoal.
 
 Antes de ativar um canal ou instalar credenciais válidas, pause-o e confira a fila.
-O painel mostra resultado, tentativas e os links de posts confirmados. Falhas de rede
+Na migração, itens antigos ainda pendentes ficam em revisão, sem envio automático.
+Retome apenas os aprovados, individualmente no painel. O painel mostra resultado,
+tentativas e os links de posts confirmados. Falhas de rede
 sem certeza de entrega ficam **a confirmar**, sem reenvio automático. Verifique na rede
 antes de intervir. Recusas explícitas podem ser reenfileiradas após correção; cada nova
 série tem no máximo três tentativas automáticas com espaçamento crescente quando seguro.
