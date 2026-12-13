@@ -47,14 +47,14 @@ jobs:
 
       # EN: pdo_sqlite is the default database driver (ADR-001), curl is used
       # by the OAuth client, mbstring by text validation and fileinfo by the
-      # media library.
+      # media library. GD and EXIF cover image preview generation.
       # PT: pdo_sqlite é o driver de banco padrão (ADR-001), curl é usado pelo
       # cliente OAuth, mbstring pela validação de textos e fileinfo pela
-      # biblioteca de mídia.
+      # biblioteca de mídia. GD e EXIF cobrem a geração de miniaturas.
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: pdo_sqlite, sqlite3, curl, mbstring, fileinfo
+          extensions: pdo_sqlite, sqlite3, curl, mbstring, fileinfo, gd, exif
           coverage: none
 
       # EN: core/composer.lock is versioned, so the install is reproducible.
@@ -68,3 +68,4 @@ jobs:
       # precisam de arquivo .env nem de acesso à rede.
       - name: Run tests
         run: vendor/bin/phpunit
+
