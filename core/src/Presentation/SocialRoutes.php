@@ -52,7 +52,7 @@ final class SocialRoutes
                 return $response->withStatus(303)->withHeader('Location','/admin/social?oauth=error');
             }
         });
-        $app->get('/linkedin/callback', static function ($request, $response) use ($oauth) {
+        $app->get('/linkedin/callback', static function ($request, $response) use ($oauth, $social) {
             $state = $_SESSION['linkedin_social_state'] ?? null;
             unset($_SESSION['linkedin_social_state']);
             if (!Roles::canManageUsers($_SESSION['user'] ?? null)) return $response->withStatus(403);
@@ -63,7 +63,7 @@ final class SocialRoutes
                 && !isset($query['error']);
             $outcome='error';
             if ($verified) {
-                try { $oauth->exchangeCode($query['code']); $outcome='connected'; } catch (\Throwable) {}
+                try { $oauth->exchangeCode($query['code']); $social->recordConnection('linkedin','oauth_saved'); $outcome='connected'; } catch (\Throwable) {}
             }
             return $response->withStatus(303)->withHeader('Location','/admin/social?oauth='.$outcome)
                 ->withHeader('Cache-Control','no-store')->withHeader('Referrer-Policy','no-referrer');

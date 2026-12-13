@@ -76,6 +76,30 @@ final class SocialPublicationTest extends TestCase
         self::assertSame([], $social->pending('facebook'));
     }
 
+    public function test_rollout_holds_old_backlog_only_once(): void
+    {
+        // Emulate the first deployment with a queued article and then a second migration.
+        // Simula a primeira implantação com artigo em fila e depois uma segunda migração.
+        $db = Database::connect(':memory:');
+        Schema::migrate($db,dirname(__DIR__));
+        Schema::seed($db);
+        $db->exec("DELETE FROM social_rollout_checkpoint");
+        $editor = new EditorialService($db);
+        $social = new SocialPublication($db);
+        $social->saveChannel('facebook','pt',true,'200');
+        $old = $editor->create('Antigo','antigo','','Texto','','','article');
+        $editor->publish($old);
+        Schema::migrate($db,dirname(__DIR__));
+        self::assertSame('rollout_review',$social->recent()[0]['error_message']);
+        self::assertSame([], $social->pending('facebook'));
+        $new = $editor->create('Novo','novo','','Texto','','','article');
+        $editor->publish($new);
+        Schema::migrate($db,dirname(__DIR__));
+        self::assertSame([$new],array_column($social->pending('facebook'),'page_id'));
+        $social->retryRejected($old,'facebook');
+        self::assertCount(2,$social->pending('facebook'));
+    }
+
     public function test_public_articles_share_localized_permalinks_and_channel_settings_require_an_administrator(): void
     {
         // Verify the public HTML and administrator boundary with the same router and CSRF middleware as production.
