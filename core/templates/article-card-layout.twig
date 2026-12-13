@@ -8,18 +8,22 @@
 }
 .article-card { display: grid; align-items: start; gap: .7rem; min-width: 0; }
 .article-card.has-cover { grid-template-columns: clamp(4rem, 10vw, 7.25rem) minmax(0, 1fr); }
-.article-card.lead.has-cover { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(.8rem, 2vw, 1.5rem); }
+/* Keep even the lead illustration compact; the headline remains the main visual anchor.
+   Mantém compacta também a ilustração do destaque; o título continua sendo a âncora visual. */
+.article-card.lead.has-cover { grid-template-columns: clamp(6rem, 20vw, 12rem) minmax(0, 1fr); gap: clamp(.8rem, 2vw, 1.5rem); }
 .article-card-body { display: grid; gap: .35rem; min-width: 0; overflow-wrap: anywhere; }
 
 /* Constrain images to the card rather than sizing the card from the original file.
    Limita as imagens à chamada para que o arquivo original não determine o tamanho da caixa. */
 .article-card-image { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: .3rem; }
-.lead .article-card-image { aspect-ratio: 16 / 9; max-height: 17rem; }
+.lead .article-card-image { aspect-ratio: 4 / 3; max-height: 9rem; }
 
 /* Long summaries can be read in the article. Keep the full headline and status visible on the card.
    Resumos longos podem ser lidos na matéria. Mantém o título inteiro e o estado visíveis na chamada. */
 .article-card-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .lead .article-card-summary { -webkit-line-clamp: 4; }
+/* On narrow screens keep a small thumbnail beside the lead text rather than a full-width image.
+   Em telas estreitas mantém a miniatura ao lado do texto, evitando imagem na largura inteira. */
 @media (max-width: 42rem) {
-    .article-card.lead.has-cover { grid-template-columns: minmax(0, 1fr); }
+    .article-card.lead.has-cover { grid-template-columns: clamp(4.5rem, 24vw, 6.5rem) minmax(0, 1fr); }
 }
