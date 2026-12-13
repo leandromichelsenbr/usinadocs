@@ -39,6 +39,7 @@ use UsinaDocs\Core\Content\ArticleEngagement;
 use UsinaDocs\Core\Content\LegalDocuments;
 use UsinaDocs\Core\Content\PublicationBatch;
 use UsinaDocs\Core\Content\Sitemap;
+use UsinaDocs\Core\Media\ImagePreview;
 use UsinaDocs\Core\Media\MediaLibrary;
 use UsinaDocs\Core\Presentation\AppearanceRoutes;
 use UsinaDocs\Core\Presentation\ReaderPreferences;
@@ -273,6 +274,32 @@ final class AppFactory
                 : $response->withHeader('Location', '/media/'.rawurlencode($icon))->withHeader('Cache-Control', 'no-store')->withStatus(302);
         });
         $app->get('/media/{id}', static function ($request,$response,array $a) use ($media) { $item=$media->find($a['id']);if($item===null||!is_file($media->path($item)))return$response->withStatus(404);$stream=fopen($media->path($item),'rb');$response->getBody()->write((string)stream_get_contents($stream));fclose($stream);return$response->withHeader('Content-Type',$item['mime_type'])->withHeader('Content-Length',(string)$item['byte_size']);});
+
+        $app->map(['GET', 'HEAD'], '/media/{id}/preview/{width}', static function (
+            ServerRequestInterface $request, ResponseInterface $response, array $arguments
+        ) use ($media): ResponseInterface {
+            $item = $media->find($arguments['id']);
+            if ($item === null || !ImagePreview::supportsWidth($arguments['width'])) {
+                return $response->withStatus(404);
+            }
+            $source = $media->path($item);
+            if (!is_file($source)) {
+                return $response->withStatus(404);
+            }
+
+            // EN: Stream a cached preview where available and use the original if generation is unavailable.
+            // PT: Transmite a miniatura em cache quando disponível e usa o original se a geração estiver indisponível.
+            $preview = ImagePreview::path($source, (int) $arguments['width']);
+            $response = $response
+                ->withHeader('Content-Type', $preview === null ? $item['mime_type'] : 'image/webp')
+                ->withHeader('Content-Length', (string) filesize($preview ?? $source))
+                ->withHeader('Cache-Control', $preview === null ? 'no-cache' : 'public, max-age=604800');
+            if ($request->getMethod() === 'HEAD') {
+                return $response;
+            }
+
+            return $response->withBody((new \Slim\Psr7\Factory\StreamFactory())->createStreamFromFile($preview ?? $source));
+        });
 
         $app->get('/{locale}/p/{slug}', static function (ServerRequestInterface $request, ResponseInterface $response, array $arguments) use ($repository, $twig, $engagement, $legalDocuments, $covers, $publicOrigin): ResponseInterface {
             $page = $repository->findByLocalizedSlug((string) $arguments['locale'], (string) $arguments['slug']);

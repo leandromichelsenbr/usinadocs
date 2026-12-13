@@ -6,9 +6,11 @@
    Vincula a imagem do tema atual ou o nome do site à mesma página inicial pública. #}
 <a class="site-logo-link" href="{{ home_locale is defined ? '/?lang=' ~ home_locale|url_encode : '/' }}" aria-label="{{ label }} · {{ home_label|default(reader_preferences.text.home) }}">
     {% if light %}
+        {# EN: The masthead uses at most 480 CSS pixels. A compact preview also serves high-density displays.
+           PT: O cabeçalho usa no máximo 480 pixels CSS. Uma miniatura compacta também atende telas de alta densidade. #}
         <span class="site-logo">
-            <img{% if dark != light %} class="site-logo-light"{% endif %} src="/media/{{ light|url_encode }}" alt="{{ label }}" decoding="async">
-            {% if dark != light %}<img class="site-logo-dark" src="/media/{{ dark|url_encode }}" alt="{{ label }}" decoding="async">{% endif %}
+            <img{% if dark != light %} class="site-logo-light"{% endif %} src="/media/{{ light|url_encode }}/preview/768" alt="{{ label }}" decoding="async">
+            {% if dark != light %}<img class="site-logo-dark" src="/media/{{ dark|url_encode }}/preview/768" alt="{{ label }}" decoding="async">{% endif %}
         </span>
     {% else %}
         {{ label }}
