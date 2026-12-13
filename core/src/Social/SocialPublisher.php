@@ -61,6 +61,15 @@ final class SocialPublisher
                         $result = ['ok'=>false,'remote_id'=>null,'url'=>null,'error'=>'delivery_uncertain','retryable'=>false,'uncertain'=>true];
                     }
                     $this->publication->finish($article['page_id'], $network, $result);
+                    // A locally unexpired OAuth token can still be revoked or lack the right role.
+                    // Um token OAuth ainda no prazo pode ter sido revogado ou não ter o papel necessário.
+                    if ($network === 'linkedin' && in_array($result['error'], ['http_401','http_403'], true)) {
+                        $this->publication->recordConnection($network,'authorization_rejected');
+                        break;
+                    }
+                    if ($network === 'linkedin' && $result['ok']) {
+                        $this->publication->recordConnection($network,'connected');
+                    }
                     if ($network === 'facebook' && !$result['ok']) {
                         $this->publication->recordConnection($network, 'check_page_connection');
                     }

@@ -109,7 +109,7 @@ LI_CLIENT_ID=
 LI_CLIENT_SECRET=
 LI_ORGANIZATION_ID=
 LI_REDIRECT_URI=https://news.usinabr.com.br/linkedin/callback
-LI_API_VERSION=202612
+LI_API_VERSION=202611
 LI_ENABLED=false
 SOCIAL_TOKEN_KEY=
 ```
@@ -128,7 +128,8 @@ O token de Página provisionado manualmente fica no arquivo privado, fora do ban
 1. No [Graph API Explorer](https://developers.facebook.com/tools/explorer/), selecione o app
    correto e autorize um token de **usuário** com `pages_manage_posts`, `pages_read_engagement`
    e `pages_show_list` para a Página Usina.BR. Em modo de desenvolvimento, a conta usada
-   precisa das funções exigidas no app e na Página.
+   precisa das funções exigidas no app e na Página. Ver a postagem como administrador
+   em modo de desenvolvimento não comprova alcance público.
 2. No [Access Token Debugger](https://developers.facebook.com/tools/debug/accesstoken/),
    confira as permissões e, se a opção estiver disponível, estenda o token de usuário.
    Para a troca manual, use o [fluxo oficial de tokens de longa duração](https://developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived/).
@@ -142,6 +143,8 @@ O token de Página provisionado manualmente fica no arquivo privado, fora do ban
 
 1. Mantenha `LI_ENABLED=false` enquanto a Community Management API estiver em aprovação.
    O painel mostra **Pendente de aprovação**; a fila não chama a API nessa fase.
+   O Development Tier destina-se a ensaios. Confirme o acesso Standard para automação
+   em produção conforme a [documentação do LinkedIn](https://learn.microsoft.com/en-us/linkedin/marketing/increasing-access).
 2. Depois de aprovado, confirme no app a URL exata `LI_REDIRECT_URI` de cima,
    configure ID/segredo do app, ID da organização, chave e versão da API. No Apache,
    registre o caminho da rota OAuth sem a query string (ou exclua apenas essa rota do log
@@ -160,6 +163,7 @@ apontando para `news-social.json` é ignorado: não há mais fallback para token
 A operação usa o cron, mesmo sem acessar o painel. Um destino precisa coincidir entre a
 configuração privada e o painel. Nenhum dos publicadores aceita perfil pessoal.
 
+Antes de ativar um canal ou instalar credenciais válidas, pause-o e confira a fila.
 O painel mostra resultado, tentativas e os links de posts confirmados. Falhas de rede
 sem certeza de entrega ficam **a confirmar**, sem reenvio automático. Verifique na rede
 antes de intervir. Recusas explícitas podem ser reenfileiradas após correção; cada nova

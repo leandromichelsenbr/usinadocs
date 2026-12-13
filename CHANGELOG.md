@@ -1,5 +1,9 @@
 # Changelog
 
+## pre-alpha-social.2
+
+- Indica recusa de autorização remota no LinkedIn e documenta a versão de API vigente.
+
 ## pre-alpha-social.1
 
 - Usina News: divulgação assíncrona apenas em páginas empresariais, opção de não divulgar, histórico com tentativas e OAuth do LinkedIn bloqueado até aprovação.
