@@ -4,7 +4,7 @@
     {% if item.cover_media_id %}
         {# EN: Match the displayed card width so a small thumbnail does not download a full cover.
            PT: Acompanha a largura visível da chamada para que uma miniatura não baixe a capa inteira. #}
-        {% set preview = '/media/' ~ item.cover_media_id|url_encode ~ '/preview/' %}
+        {% set preview = '/media/' ~ item.cover_media_id|url_encode ~ '?preview=' %}
         {% if featured %}
             <img class="article-card-image" src="{{ preview }}640" srcset="{{ preview }}320 320w, {{ preview }}640 640w, {{ preview }}960 960w"
                  sizes="(max-width: 42rem) 90vw, (max-width: 80rem) 35vw, 28rem" alt="" decoding="async" fetchpriority="high">
