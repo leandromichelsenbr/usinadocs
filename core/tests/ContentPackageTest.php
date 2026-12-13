@@ -9,8 +9,10 @@ use Slim\Psr7\Factory\ServerRequestFactory;
 use UsinaDocs\Core\AppFactory;
 use UsinaDocs\Core\Content\ContentPackageService;
 use UsinaDocs\Core\Content\EditorialService;
+use UsinaDocs\Core\Content\PageCovers;
 use UsinaDocs\Core\Infrastructure\Database;
 use UsinaDocs\Core\Infrastructure\Schema;
+use UsinaDocs\Core\Media\MediaLibrary;
 
 final class ContentPackageTest extends TestCase
 {
@@ -58,4 +60,48 @@ final class ContentPackageTest extends TestCase
             $updated=$targetPackages->import($second['content'],'import_revision');self::assertTrue($updated['imported'],implode('; ',$updated['errors']));self::assertSame(1,$updated['updated']);self::assertSame(1,$updated['revisions']);$title->execute(['page'=>$id]);self::assertSame('Versão dois',$title->fetchColumn());$count=$targetDb->prepare('SELECT COUNT(*) FROM page_revisions WHERE page_id=:page');$count->execute(['page'=>$id]);self::assertSame(2,(int)$count->fetchColumn());
         }finally{@unlink($sourcePath);}
     }
+
+    public function test_keeping_local_content_recovers_a_missing_cover_without_a_new_revision(): void
+    {
+        $database = Database::connect($this->path);
+        $storage = $this->path.'-media';
+        $source = $this->path.'.png';
+        $library = new MediaLibrary($database, $storage);
+        $original = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL7WQAAAABJRU5ErkJggg==');
+        file_put_contents($source, $original);
+
+        try {
+            $id = $library->store($source, 'capa.png', 'Capa');
+            $editorial = new EditorialService($database);
+            $page = $editorial->create('Matéria publicada', 'materia-publicada', '', 'Texto.', '', '', 'article');
+            $editorial->publish($page);
+            (new PageCovers($database, $library))->set($page, $id);
+            $service = new ContentPackageService($database, $library);
+            $package = $service->exportPublishedPage($page);
+            $cover = $library->find($id);
+            $path = $library->path($cover);
+
+            // EN: Simulate a lost file with the page, cover record and package still intact.
+            // PT: Simula a perda de um arquivo com a página, o registro da capa e o pacote preservados.
+            unlink($path);
+            $result = $service->import($package['content'], 'keep_local');
+            self::assertTrue($result['imported'], implode('; ', $result['errors']));
+            self::assertSame(1, $result['skipped']);
+            self::assertSame(0, $result['revisions']);
+            self::assertSame(1, $result['media_written']);
+            self::assertSame($original, file_get_contents($path));
+            self::assertSame($cover, $library->find($id));
+
+            $retry = $service->import($package['content'], 'keep_local');
+            self::assertTrue($retry['imported']);
+            self::assertSame(0, $retry['media_written']);
+        } finally {
+            unlink($source);
+            foreach (glob($storage.'/*') ?: [] as $file) {
+                unlink($file);
+            }
+            if (is_dir($storage)) rmdir($storage);
+        }
+    }
+
 }
