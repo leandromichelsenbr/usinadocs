@@ -13,36 +13,67 @@ final class MediaLibrary {
  /**
   * Restore a validated package asset, returning the file to clean up if the database transaction fails.
   * Restaura um arquivo validado do pacote e retorna o caminho a limpar se a transação falhar.
+  *
+  * With missingOnly, recover binaries belonging to existing records and leave all other media alone.
+  * Com missingOnly, recupera arquivos vinculados a registros existentes e preserva as demais mídias.
   */
- public function restorePackageImage(array $asset, string $data): ?string
+ public function restorePackageImage(array $asset, string $data, bool $missingOnly = false): ?string
  {
   $existing = $this->find($asset['id']);
   $filename = $asset['id'].'.'.pathinfo($asset['path'], PATHINFO_EXTENSION);
   $path = $this->storage.DIRECTORY_SEPARATOR.$filename;
   if ($existing !== null) {
-   if ($existing['mime_type'] === $asset['mime_type'] && is_file($this->path($existing))
-       && hash_file('sha256', $this->path($existing)) === hash('sha256', $data)) return null;
-   throw new \RuntimeException('Já existe outra imagem com o identificador '.$asset['id'].'.');
+   $path = $this->path($existing);
+   if (is_file($path)) {
+    if ($missingOnly || ($existing['mime_type'] === $asset['mime_type']
+        && hash_file('sha256', $path) === $asset['sha256'])) return null;
+    throw new \RuntimeException('Já existe outra imagem com o identificador '.$asset['id'].'.');
+   }
+
+   // EN: The package validates its own checksum. Compare it with the stored identity and size
+   // before restoring a missing binary whose database record is still in use.
+   // PT: O pacote valida seu próprio checksum. Compara a identidade e o tamanho cadastrados
+   // antes de restaurar um arquivo ausente cujo registro ainda está em uso.
+   if ($existing['filename'] !== $filename || $existing['mime_type'] !== $asset['mime_type']
+       || $existing['original_name'] !== $asset['original_name'] || (int) $existing['byte_size'] !== strlen($data)) {
+    throw new \RuntimeException('A imagem do pacote não corresponde ao registro '.$asset['id'].'.');
+   }
+  } elseif ($missingOnly) {
+   return null;
   }
+
   if (!is_dir($this->storage) && !mkdir($this->storage, 0775, true) && !is_dir($this->storage)) {
    throw new \RuntimeException('Não foi possível criar o diretório de mídia.');
   }
 
-  // Exclusive creation prevents concurrent imports from replacing existing files.
-  // A criação exclusiva impede importações concorrentes de sobrescrever arquivos existentes.
-  $handle = @fopen($path, 'xb');
-  if ($handle === false) throw new \RuntimeException('O arquivo de mídia já existe ou não pode ser criado.');
+  // EN: Write beside the destination and link without replacing it. Readers only see complete files,
+  // and a simultaneous import cannot overwrite the file.
+  // PT: Grava ao lado do destino e cria o link sem substituí-lo. Leitores só veem arquivos completos,
+  // e uma importação simultânea não pode sobrescrever o arquivo.
+  $temporary = tempnam($this->storage, 'restore-');
+  if ($temporary === false) throw new \RuntimeException('Não foi possível criar o arquivo temporário de mídia.');
   try {
-   $written = fwrite($handle, $data);
-   fclose($handle);
-   if ($written !== strlen($data)) throw new \RuntimeException('Não foi possível gravar toda a imagem.');
+   if (dirname($temporary) !== realpath($this->storage)
+       || file_put_contents($temporary, $data) !== strlen($data)
+       || !chmod($temporary, 0666 & ~umask())) {
+    throw new \RuntimeException('Não foi possível gravar a imagem completa.');
+   }
+   if (!@link($temporary, $path)) {
+    throw new \RuntimeException('O arquivo de mídia já existe ou não pode ser criado.');
+   }
+  } finally {
+   unlink($temporary);
+  }
+
+  if ($existing !== null) return $path;
+
+  try {
    $this->db->prepare('INSERT INTO media (id,filename,original_name,mime_type,byte_size,title,source_url,license_note,created_at)
        VALUES (:id,:filename,:original_name,:mime_type,:byte_size,:title,:source_url,:license_note,:created_at)')
        ->execute(['id'=>$asset['id'], 'filename'=>$filename, 'original_name'=>$asset['original_name'],
            'mime_type'=>$asset['mime_type'], 'byte_size'=>strlen($data), 'title'=>$asset['title'],
            'source_url'=>$asset['source_url'] ?? null, 'license_note'=>$asset['license_note'] ?? null, 'created_at'=>$asset['created_at']]);
   } catch (\Throwable $exception) {
-   if (is_resource($handle)) fclose($handle);
    unlink($path);
    throw $exception;
   }

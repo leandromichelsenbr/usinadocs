@@ -98,16 +98,18 @@ final class ContentPackageService
                 $exists = $this->db->prepare('SELECT 1 FROM pages WHERE id=:id');
                 $exists->execute(['id' => $page['id']]);
                 $existing = (bool) $exists->fetchColumn();
-                if ($existing && $strategy === 'keep_local') {
-                    $skipped++;
-                    continue;
-                }
-
+                // EN: Keeping local revisions still permits recovery of files already registered on this instance.
+                // PT: Manter as revisões locais ainda permite recuperar arquivos já cadastrados nesta instância.
+                $keepLocal = $existing && $strategy === 'keep_local';
                 foreach ($this->pageImageIds($files, $path, $page) as $id) {
                     if (!isset($assets[$id])) continue;
                     $asset = $assets[$id];
-                    $restored = $this->media->restorePackageImage($asset, $files[$asset['path']]);
+                    $restored = $this->media->restorePackageImage($asset, $files[$asset['path']], $keepLocal);
                     if ($restored !== null) $written[] = $restored;
+                }
+                if ($keepLocal) {
+                    $skipped++;
+                    continue;
                 }
                 if ($existing) {
                     $this->updatePage($files, $path, $page, $revisions);
@@ -119,7 +121,7 @@ final class ContentPackageService
                 $this->applyPageMetadata($page);
             }
             $this->db->commit();
-            return ['imported'=>true,'pages'=>$pages,'updated'=>$updated,'skipped'=>$skipped,'revisions'=>$revisions,'errors'=>[]];
+            return ['imported'=>true,'pages'=>$pages,'updated'=>$updated,'skipped'=>$skipped,'revisions'=>$revisions,'media_written'=>count($written),'errors'=>[]];
         } catch (\Throwable $exception) {
             // Keep the write lock while compensating for files that SQLite cannot roll back.
             // Mantém a trava de escrita enquanto remove arquivos que o SQLite não pode reverter.
