@@ -9,14 +9,15 @@ use Slim\Views\Twig;
 use UsinaDocs\Core\Authentication\Roles;
 use UsinaDocs\Core\Content\PublicationBatch;
 use UsinaDocs\Core\Social\SocialPublication;
+use UsinaDocs\Core\Social\LinkedInOAuth;
 
 final class SocialRoutes
 {
-    public static function register(App $app, Twig $twig, SocialPublication $social): void
+    public static function register(App $app, Twig $twig, SocialPublication $social, LinkedInOAuth $oauth, array $env): void
     {
         // Only administrators manage the organization's external channels. Shared middleware checks CSRF on POST.
         // Somente administradores gerenciam os canais externos da organização. O middleware comum verifica CSRF no POST.
-        $app->get('/admin/social', static function ($request, $response) use ($twig, $social) {
+        $app->get('/admin/social', static function ($request, $response) use ($twig, $social, $oauth, $env) {
             if (!Roles::canManageUsers($_SESSION['user'] ?? null)) {
                 return $response->withStatus(403);
             }
@@ -26,9 +27,46 @@ final class SocialRoutes
                 'languages' => PublicationBatch::LANGUAGES,
                 'channels' => $social->channels(),
                 'deliveries' => $social->recent(),
+                'connection_states' => $social->connectionStates(),
+                'linkedin_oauth' => $oauth->status(),
+                'linkedin_reply' => $request->getQueryParams()['oauth'] ?? null,
+                'facebook_configured' => !empty($env['FB_PAGE_ACCESS_TOKEN']),
                 'saved' => ($request->getQueryParams()['saved'] ?? null) === '1',
                 'invalid_destination' => ($request->getQueryParams()['error'] ?? null) === 'destination',
             ])->withHeader('Cache-Control', 'no-store');
+        });
+
+        // One-use state binds authorization to the administrator's current session. Never echo provider errors.
+        // O estado de uso único vincula a autorização à sessão atual do administrador. Nunca ecoa erros do provedor.
+        $app->post('/admin/social/linkedin/connect', static function ($request, $response) use ($oauth) {
+            if (!Roles::canManageUsers($_SESSION['user'] ?? null)) return $response->withStatus(403);
+            if (!$oauth->enabled()) return $response->withStatus(303)->withHeader('Location','/admin/social?oauth=disabled');
+            try {
+                $state = bin2hex(random_bytes(32));
+                $location = $oauth->authorizationUrl($state);
+                $_SESSION['linkedin_social_state'] = [
+                    'value'=>$state,'until'=>time()+600,'user'=>$_SESSION['user'],
+                ];
+                return $response->withStatus(303)->withHeader('Location',$location)->withHeader('Cache-Control','no-store');
+            } catch (\Throwable) {
+                return $response->withStatus(303)->withHeader('Location','/admin/social?oauth=error');
+            }
+        });
+        $app->get('/linkedin/callback', static function ($request, $response) use ($oauth) {
+            $state = $_SESSION['linkedin_social_state'] ?? null;
+            unset($_SESSION['linkedin_social_state']);
+            if (!Roles::canManageUsers($_SESSION['user'] ?? null)) return $response->withStatus(403);
+            $query=$request->getQueryParams();
+            $verified = $oauth->enabled() && is_array($state) && $state['until'] >= time()
+                && $state['user'] === $_SESSION['user'] && is_string($query['state'] ?? null)
+                && hash_equals($state['value'],$query['state']) && is_string($query['code'] ?? null)
+                && !isset($query['error']);
+            $outcome='error';
+            if ($verified) {
+                try { $oauth->exchangeCode($query['code']); $outcome='connected'; } catch (\Throwable) {}
+            }
+            return $response->withStatus(303)->withHeader('Location','/admin/social?oauth='.$outcome)
+                ->withHeader('Cache-Control','no-store')->withHeader('Referrer-Policy','no-referrer');
         });
 
         $app->post('/admin/social/{network}', static function ($request, $response, array $args) use ($social) {

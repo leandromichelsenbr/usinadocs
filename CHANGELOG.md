@@ -1,5 +1,9 @@
 # Changelog
 
+## pre-alpha-social.1
+
+- Usina News: divulgação assíncrona apenas em páginas empresariais, opção de não divulgar, histórico com tentativas e OAuth do LinkedIn bloqueado até aprovação.
+
 All notable changes to Usina Docs will be documented in this file.
 
 The project intends to use semantic versioning as it evolves toward its first stable release.

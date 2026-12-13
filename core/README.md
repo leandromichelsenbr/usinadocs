@@ -84,22 +84,87 @@ No modo OAuth, a aplicação usa apenas o login pelos provedores e dispensa
 
 ## Publicação e compartilhamento em redes sociais
 
-Os leitores podem compartilhar artigos públicos no WhatsApp, LinkedIn e Facebook, ou copiar o link da edição que estão lendo. A publicação automática funciona com páginas empresariais do LinkedIn e do Facebook.
+Os links de compartilhamento são independentes da divulgação automática. Configurada a
+integração, a **primeira publicação** de uma edição elegível enfileira o artigo no mesmo
+commit que o torna público. O editor pode marcar **Não divulgar este artigo nas redes sociais**
+antes de publicar. Revisões, traduções de um artigo já enviado para a mesma rede e artigos
+anteriores não são publicados de novo. O painel escolhe o idioma e permite pausar cada canal.
 
-1. Defina `USINADOCS_PUBLIC_ORIGIN=https://seu-dominio.example` no `core/.env`. Execute as migrações da instalação.
-2. Mantenha um arquivo JSON de credenciais fora do repositório e da raiz pública, com leitura restrita ao usuário que executa o agendador. Inclua a entrada de cada rede que deseja usar.
+### Configuração privada do News
 
-   ```json
-   {
-     "linkedin": {"version": "202609", "token": "TOKEN"},
-     "facebook": {"version": "v27.0", "token": "TOKEN"}
-   }
-   ```
+Defina `USINADOCS_PUBLIC_ORIGIN=https://news.usinabr.com.br` na configuração da instância.
+Tanto o FPM quanto o cron leem `/etc/usina/news-social.env`, ou o caminho absoluto
+fora do repositório e da raiz pública informado por `USINADOCS_SOCIAL_ENV_FILE`.
+Use permissões restritas ao operador e ao grupo dedicado do serviço (por exemplo,
+`0640` em um diretório não público restrito). Nunca cole valores reais no exemplo,
+em um chamado, no GitHub, no shell compartilhado ou no chat.
 
-   Use versões vigentes para o aplicativo. No LinkedIn, a credencial deve ter permissão `w_organization_social` e o usuário deve ter papel de publicação na página. No Facebook, use um token **da Página** com as permissões de publicação exigidas pela API. [API Posts do LinkedIn](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-09) · [API Page Feed do Facebook](https://developers.facebook.com/docs/graph-api/reference/page/feed/)
+```dotenv
+FB_APP_ID=
+FB_APP_SECRET=
+FB_PAGE_ID=
+FB_PAGE_ACCESS_TOKEN=
+FB_API_VERSION=v27.0
+LI_CLIENT_ID=
+LI_CLIENT_SECRET=
+LI_ORGANIZATION_ID=
+LI_REDIRECT_URI=https://news.usinabr.com.br/linkedin/callback
+LI_API_VERSION=202612
+LI_ENABLED=false
+SOCIAL_TOKEN_KEY=
+```
 
-3. Agende `php /caminho/core/bin/publish-social.php /caminho/privado/social.json` para rodar a cada minuto, com PDO SQLite e cURL. Em **Painel editorial → Redes sociais**, informe o ID numérico da organização no LinkedIn ou da Página no Facebook, confira o destino pelo link e habilite o canal no idioma desejado. Instalações que já usavam o campo `id` no arquivo privado podem cadastrar o mesmo valor no painel. O destino salvo no painel tem prioridade.
-4. A primeira publicação da edição escolhida entra na fila. Revisões seguintes e artigos que já tinham essa edição publicada não entram na fila. Ao desativar um canal, a fila existente fica pausada. O envio também espera enquanto o artigo está oculto. Consulte o painel para ver os envios recentes e reenfileirar recusas após corrigir a causa. Para um envio a confirmar, verifique se a notícia apareceu na própria rede, pois o servidor pode ter recebido a publicação antes de a conexão cair.
+As versões são configuráveis; escolha releases suportadas pelo aplicativo usando o
+[calendário da Graph API](https://developers.facebook.com/docs/graph-api/changelog/versions/)
+e o [calendário do LinkedIn](https://learn.microsoft.com/en-us/linkedin/marketing/versioning).
+`FB_APP_ID` e `FB_APP_SECRET` não são enviados na publicação de posts; quando configurados, são usados
+só para consultar o vencimento do token na Meta. Para publicar, é preciso o token de Página. Gere a chave de 32 bytes em Base64 com `openssl rand -base64 32` e guarde-a
+separada do backup do banco. Se trocar ou perder a chave, reconecte o LinkedIn.
+Somente os tokens OAuth do LinkedIn ficam no SQLite, cifrados com AES-256-GCM.
+O token de Página provisionado manualmente fica no arquivo privado, fora do banco e do Git.
+
+### Facebook: token da Página
+
+1. No [Graph API Explorer](https://developers.facebook.com/tools/explorer/), selecione o app
+   correto e autorize um token de **usuário** com `pages_manage_posts`, `pages_read_engagement`
+   e `pages_show_list` para a Página Usina.BR. Em modo de desenvolvimento, a conta usada
+   precisa das funções exigidas no app e na Página.
+2. No [Access Token Debugger](https://developers.facebook.com/tools/debug/accesstoken/),
+   confira as permissões e, se a opção estiver disponível, estenda o token de usuário.
+   Para a troca manual, use o [fluxo oficial de tokens de longa duração](https://developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived/).
+3. Faça `GET /me/accounts?fields=id,name,access_token` com esse token de usuário. Na
+   **mesma entrada da Página Usina.BR**, copie `id` para `FB_PAGE_ID` e
+   `access_token` para `FB_PAGE_ACCESS_TOKEN`. Não use ID do aplicativo ou token pessoal.
+   Antes de cada envio, o publicador exige que `/me` autentique exatamente como a Página.
+4. No painel **Redes sociais**, confirme esse mesmo ID e o idioma; confira a fila antes de ativar.
+
+### LinkedIn: após a aprovação
+
+1. Mantenha `LI_ENABLED=false` enquanto a Community Management API estiver em aprovação.
+   O painel mostra **Pendente de aprovação**; a fila não chama a API nessa fase.
+2. Depois de aprovado, confirme no app a URL exata `LI_REDIRECT_URI` de cima,
+   configure ID/segredo do app, ID da organização, chave e versão da API. No Apache,
+   registre o caminho da rota OAuth sem a query string (ou exclua apenas essa rota do log
+   de acesso), para não reter o código de autorização. Não use logs de depuração detalhados.
+3. Ative `LI_ENABLED=true`. Em **Redes sociais**, confira o ID da organização e clique em
+   **Conectar LinkedIn**. Autorize em uma conta administradora da Página com os escopos
+   `w_organization_social` e `r_organization_social`.
+4. Se o LinkedIn conceder refresh token, o worker tenta renovar antes do vencimento. Caso
+   contrário, o painel avisa quando faltarem até sete dias e é preciso reconectar manualmente.
+
+### Fila, operação e diagnóstico
+
+Execute a CLI a cada minuto: `php /caminho/core/bin/publish-social.php`, com cURL, OpenSSL
+e PDO SQLite. No News, preserve a configuração PHP que o cron já usa. Um argumento antigo
+apontando para `news-social.json` é ignorado: não há mais fallback para tokens antigos.
+A operação usa o cron, mesmo sem acessar o painel. Um destino precisa coincidir entre a
+configuração privada e o painel. Nenhum dos publicadores aceita perfil pessoal.
+
+O painel mostra resultado, tentativas e os links de posts confirmados. Falhas de rede
+sem certeza de entrega ficam **a confirmar**, sem reenvio automático. Verifique na rede
+antes de intervir. Recusas explícitas podem ser reenfileiradas após correção; cada nova
+série tem no máximo três tentativas automáticas com espaçamento crescente quando seguro.
+O histórico original é mantido. Não preencha tokens de testes no ambiente público.
 
 ## Sitemap
 
