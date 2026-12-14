@@ -45,9 +45,11 @@ final class SocialPublication
 
     public function recent(): array
     {
-        return $this->db->query('SELECT d.*, s.status AS post_status, s.attempts,s.remote_url,s.error_message, COALESCE(r.title, l.slug, d.page_id) AS title
+        return $this->db->query('SELECT d.*, s.status AS post_status, s.attempts,s.remote_url,s.error_message,
+            (h.article_id IS NOT NULL) AS legacy_held, COALESCE(r.title, l.slug, d.page_id) AS title
             FROM social_deliveries d
             LEFT JOIN social_posts s ON s.article_id=d.page_id AND s.network=d.network
+            LEFT JOIN social_legacy_holds h ON h.article_id=d.page_id AND h.network=d.network
             LEFT JOIN page_localizations l ON l.page_id = d.page_id AND l.language_code = d.language_code
             LEFT JOIN page_revisions r ON r.id = l.published_revision_id
             ORDER BY d.queued_at DESC, d.rowid DESC LIMIT 25')->fetchAll();
@@ -65,6 +67,7 @@ final class SocialPublication
             JOIN page_revisions r ON r.id = l.published_revision_id AND r.status = 'published'
             JOIN page_metadata m ON m.page_id = d.page_id AND m.content_type = 'article'
             WHERE d.network = :network AND d.state = 'pending'
+                AND NOT EXISTS (SELECT 1 FROM social_legacy_holds h WHERE h.article_id=d.page_id AND h.network=d.network)
                 AND NOT EXISTS (SELECT 1 FROM hidden_articles WHERE page_id = d.page_id)
             ORDER BY d.queued_at, d.rowid LIMIT 5");
         $query->execute(['network' => $network]);
@@ -140,6 +143,7 @@ final class SocialPublication
                 AND (SELECT destination_id FROM social_destinations WHERE network=d.network) IS :destination
                 AND NOT EXISTS (SELECT 1 FROM hidden_articles WHERE page_id=d.page_id)
                 AND NOT EXISTS (SELECT 1 FROM social_article_opt_out WHERE article_id=d.page_id)
+                AND NOT EXISTS (SELECT 1 FROM social_legacy_holds h WHERE h.article_id=d.page_id AND h.network=d.network)
                 AND EXISTS (SELECT 1 FROM page_metadata m WHERE m.page_id=d.page_id AND m.content_type='article')
                 AND EXISTS (SELECT 1 FROM social_posts s WHERE s.article_id=d.page_id AND s.network=d.network
                     AND s.status='pending' AND s.attempts<3 AND s.next_attempt_at<=CAST(strftime('%s','now') AS INTEGER))");
@@ -188,14 +192,16 @@ final class SocialPublication
 
     public function retryRejected(string $page, string $network): void
     {
-        // Explicit denials can be retried after correction. Confirmed or ambiguous deliveries cannot.
-        // Recusas explícitas podem ser reenviadas após correção. Envios confirmados ou incertos não podem.
+        // Only normal provider denials can be retried. A historical hold is a separate editorial decision.
+        // Só recusas normais do provedor podem ser reenviadas. A retenção histórica é uma decisão editorial separada.
         $this->db->beginTransaction();
         try {
             $retry = $this->db->prepare("UPDATE social_deliveries AS d SET state='pending',http_status=NULL
                 WHERE page_id=? AND network=? AND state='rejected'
                 AND NOT EXISTS (SELECT 1 FROM social_article_opt_out WHERE article_id=d.page_id)
-                AND EXISTS(SELECT 1 FROM social_posts s WHERE s.article_id=d.page_id AND s.network=d.network AND s.status='error')");
+                AND NOT EXISTS (SELECT 1 FROM social_legacy_holds h WHERE h.article_id=d.page_id AND h.network=d.network)
+                AND EXISTS(SELECT 1 FROM social_posts s WHERE s.article_id=d.page_id AND s.network=d.network
+                    AND s.status='error' AND s.error_message IS NOT 'rollout_review')");
             $retry->execute([$page,$network]);
             if ($retry->rowCount() === 1) {
                 $reset=$this->db->prepare("UPDATE social_posts SET status='pending',attempts=0,next_attempt_at=0,error_message=NULL,

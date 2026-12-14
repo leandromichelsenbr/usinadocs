@@ -164,8 +164,9 @@ A operação usa o cron, mesmo sem acessar o painel. Um destino precisa coincidi
 configuração privada e o painel. Nenhum dos publicadores aceita perfil pessoal.
 
 Antes de ativar um canal ou instalar credenciais válidas, pause-o e confira a fila.
-Na migração, itens antigos ainda pendentes ficam em revisão, sem envio automático.
-Retome apenas os aprovados, individualmente no painel. O painel mostra resultado,
+Na migração, a fila histórica fica retida em revisão. Ela não pode ser liberada pelo
+botão comum de reenfileirar, nem selecionada pelo agendador. O botão continua disponível
+para recusas explícitas de entregas novas. O painel mostra resultado,
 tentativas e os links de posts confirmados. Falhas de rede
 sem certeza de entrega ficam **a confirmar**, sem reenvio automático. Verifique na rede
 antes de intervir. Recusas explícitas podem ser reenfileiradas após correção; cada nova

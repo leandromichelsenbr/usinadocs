@@ -1,5 +1,9 @@
 # Changelog
 
+## pre-alpha-social.3
+
+- Bloqueia de forma persistente a fila histórica do Usina News no painel e no agendador.
+
 ## pre-alpha-social.2
 
 - Indica recusa de autorização remota no LinkedIn e documenta a versão de API vigente.
