@@ -28,6 +28,11 @@
         {% if social_share.image %}<meta property="og:image" content="{{ social_share.image }}">{% endif %}
     {% endif %}
     {% include 'site-favicon.twig' %}
+    {# EN: Load the renderer only for explicitly marked formula blocks, including in previews.
+       PT: Carrega o renderizador só nos blocos marcados como fórmula, inclusive nas prévias. #}
+    {% if page.blocks|filter(block => block.type == 'code' and block.data.language|default('')|trim|lower in ['latex', 'tex', 'math']) is not empty %}
+        <script defer src="/media/usinadocs-math-0191-v1"></script>
+    {% endif %}
     <style>
         {% include 'site-logo-style.twig' %}
         {% include 'article-tags-style.twig' %}
@@ -108,6 +113,7 @@
         .code-copy { min-height: 44px; min-width: 44px; padding: .45rem .8rem; border: 1px solid light-dark(#1264a3, #7fc7ff); border-radius: .45rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
         .code-copy:focus-visible { outline: 3px solid light-dark(#1264a3, #7fc7ff); outline-offset: 2px; }
         .code-copy-status { font-size: .85rem; }
+        .math-display { max-width: 100%; overflow-x: auto; padding: .65rem .9rem; }
         .tok-keyword { color: #c792ea; font-weight: 700; }
         .tok-string { color: #c3e88d; }
         .tok-number { color: #f78c6c; text-decoration: underline dotted; }
@@ -209,7 +215,11 @@
                             <button type="button" class="code-copy" data-copied="{{ copy.code_copied }}" data-failed="{{ copy.copy_failed }}">{{ copy.copy_code }}</button>
                             <span class="code-copy-status" role="status" aria-live="polite"></span>
                         </div>
-                        <pre><code class="language-{{ block.data.language|default('text')|lower }}">{{ block.data.code|default('')|highlight_code(block.data.language|default('')) }}</code></pre>
+                        {% if block.data.language|default('')|trim|lower in ['latex', 'tex', 'math'] %}
+                            {% include 'page-math.twig' with {formula: block.data.code|default('')} only %}
+                        {% else %}
+                            <pre><code class="language-{{ block.data.language|default('text')|lower }}">{{ block.data.code|default('')|highlight_code(block.data.language|default('')) }}</code></pre>
+                        {% endif %}
                     </div>
                     {% if block.data.result %}
                         <p class="code-result-label"><strong>{{ copy.expected_result }}</strong></p>

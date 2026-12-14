@@ -39,6 +39,58 @@ final class CodeExampleTest extends TestCase
         self::assertSame('&lt;script&gt;', CodeHighlighter::highlight('<script>', 'unknown'));
     }
 
+    public function test_latex_is_opt_in_and_serves_only_the_fixed_math_asset(): void
+    {
+        // EN: A published formula keeps exact source for fallback, while XML/ordinary pages keep their old rendering.
+        // PT: Uma fórmula publicada mantém o fonte exato como alternativa, enquanto XML e páginas comuns mantêm a renderização anterior.
+        $root = sys_get_temp_dir().'/usinadocs-math-'.bin2hex(random_bytes(8));
+        mkdir($root, 0700);
+        $project = dirname(__DIR__);
+        mkdir($root.'/templates', 0700);
+        foreach (glob($project.'/templates/*.twig') ?: [] as $template) {
+            copy($template, $root.'/templates/'.basename($template));
+        }
+        $_SESSION = [];
+        try {
+            $path = $root.'/site.sqlite';
+            $db = Database::connect($path);
+            Schema::migrate($db, $project);
+            Schema::seed($db);
+            $editorial = new EditorialService($db);
+            $id = $editorial->create('Formula', 'formula-test', '', '', '', '', 'reference');
+            $tex = '\frac{x}{y} \times \text{alíquota} < 1';
+            $editorial->replaceDraftBlocks($id, 'pt', [
+                ['type' => 'code', 'data' => ['language' => 'LaTeX', 'code' => $tex]],
+                ['type' => 'code', 'data' => ['language' => 'xml', 'code' => '<item>123</item>']],
+            ]);
+            $editorial->publish($id);
+            $plain = $editorial->create('Plain', 'plain-test', '', '', '', '', 'reference');
+            $editorial->publish($plain);
+            $app = AppFactory::create($root, $path);
+            $request = static fn (string $url, string $method = 'GET') => (new ServerRequestFactory())
+                ->createServerRequest($method, 'https://docs.example.test'.$url);
+            $asset = '/media/usinadocs-math-0191-v1';
+            $page = (string) $app->handle($request('/pt/p/formula-test'))->getBody();
+            self::assertStringContainsString('<script defer src="'.$asset.'"></script>', $page);
+            self::assertStringContainsString('<pre data-math-source><code class="language-latex">'.htmlspecialchars($tex, ENT_QUOTES).'</code>', $page);
+            self::assertSame(1, substr_count($page, 'data-math-source'));
+            self::assertStringContainsString('class="language-xml"', $page);
+            self::assertStringNotContainsString($asset, (string) $app->handle($request('/pt/p/plain-test'))->getBody());
+
+            $script = $app->handle($request($asset));
+            self::assertSame(200, $script->getStatusCode());
+            self::assertSame('text/javascript; charset=utf-8', $script->getHeaderLine('Content-Type'));
+            self::assertSame('nosniff', $script->getHeaderLine('X-Content-Type-Options'));
+            self::assertStringContainsString('trust: false', (string) $script->getBody());
+            self::assertSame('', (string) $app->handle($request($asset, 'HEAD'))->getBody());
+        } finally {
+            foreach (glob($root.'/templates/*.twig') ?: [] as $template) unlink($template);
+            rmdir($root.'/templates');
+            foreach (glob($root.'/site.sqlite*') ?: [] as $file) unlink($file);
+            rmdir($root);
+        }
+    }
+
     public function test_code_examples_render_localized_with_copy_result_and_on_demand_image(): void
     {
         $root = sys_get_temp_dir().'/usinadocs-code-'.bin2hex(random_bytes(8));

@@ -277,6 +277,21 @@ final class AppFactory
                 ? $response->withStatus(204)
                 : $response->withHeader('Location', '/media/'.rawurlencode($icon))->withHeader('Cache-Control', 'no-store')->withStatus(302);
         });
+        // EN: This exact URL serves only the bundled renderer, never editorial uploads or a user-selected path.
+        // PT: Esta URL exata serve só o renderizador empacotado, nunca uploads editoriais ou caminhos escolhidos pelo usuário.
+        $app->map(['GET', 'HEAD'], '/media/usinadocs-math-0191-v1', static function (
+            ServerRequestInterface $request, ResponseInterface $response
+        ): ResponseInterface {
+            if ($request->getMethod() !== 'HEAD') {
+                $response->getBody()->write((string) file_get_contents(__DIR__.'/../assets/math/katex-0.19.1.min.js'));
+                $response->getBody()->write(";\n".file_get_contents(__DIR__.'/../assets/math/render.js'));
+            }
+
+            return $response->withHeader('Content-Type', 'text/javascript; charset=utf-8')
+                ->withHeader('X-Content-Type-Options', 'nosniff')
+                ->withHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        });
+
         // EN: Use the existing media path so deployments that only rewrite /media/{id} also serve previews.
         // PT: Reutiliza o caminho de mídia para que instalações que só reescrevem /media/{id} também entreguem miniaturas.
         $app->map(['GET', 'HEAD'], '/media/{id}', static function (
