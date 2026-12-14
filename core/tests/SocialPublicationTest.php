@@ -97,7 +97,18 @@ final class SocialPublicationTest extends TestCase
         Schema::migrate($db,dirname(__DIR__));
         self::assertSame([$new],array_column($social->pending('facebook'),'page_id'));
         $social->retryRejected($old,'facebook');
-        self::assertCount(2,$social->pending('facebook'));
+        self::assertSame([$new], array_column($social->pending('facebook'),'page_id'));
+        // A mutable retry status cannot remove the separate historical hold.
+        // Um estado mutável de tentativa não remove a retenção histórica independente.
+        $db->prepare("UPDATE social_deliveries SET state='pending' WHERE page_id=?")->execute([$old]);
+        $db->prepare("UPDATE social_posts SET status='pending',error_message=NULL WHERE article_id=?")->execute([$old]);
+        self::assertFalse($social->claim($old,'facebook','200'));
+        self::assertSame([$new],array_column($social->pending('facebook'),'page_id'));
+
+        self::assertTrue($social->claim($new,'facebook','200'));
+        $social->finish($new,'facebook',['ok'=>false,'error'=>'http_403','remote_id'=>null,'url'=>null,'retryable'=>false,'uncertain'=>false]);
+        $social->retryRejected($new,'facebook');
+        self::assertSame([$new],array_column($social->pending('facebook'),'page_id'));
     }
 
     public function test_public_articles_share_localized_permalinks_and_channel_settings_require_an_administrator(): void
