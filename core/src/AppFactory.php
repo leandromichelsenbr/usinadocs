@@ -218,34 +218,49 @@ final class AppFactory
                 $translations = require $root.'/config/news-reader-copy.php';
                 $copy = $translations[$language];
                 $query = $request->getQueryParams();
-                $tag = is_string($query['tag'] ?? null) ? ArticleTags::key($query['tag']) : null;
+                // EN: The section archive reads the whole section, independently of the homepage cards and profile.
+                // PT: O arquivo lista toda a editoria, independentemente das chamadas da capa e do perfil.
+                $sectionSlug = $query['section'] ?? null;
+                $sectionArchive = null;
+                if (array_key_exists('section', $query)) {
+                    if (!is_string($sectionSlug) || strlen($sectionSlug) > 64 || !preg_match('/\A[a-z0-9-]+\z/', $sectionSlug)) {
+                        return $response->withStatus(404);
+                    }
+                    $sectionArchive = $sections->find($sectionSlug);
+                    if ($sectionArchive === null || $sectionArchive['blocked']) return $response->withStatus(404);
+                }
+                $tag = $sectionArchive === null && is_string($query['tag'] ?? null) ? ArticleTags::key($query['tag']) : null;
+                $isArchive = $tag !== null || $sectionArchive !== null;
                 // EN: Profile membership is explicit and may overlap; unknown values safely mean all sections.
                 // PT: Perfis têm editorias explícitas e podem se sobrepor; valores desconhecidos mostram todas.
                 $profiles = [
-                    'dev-erp' => ['protheus-erp', 'software-livre-infraestrutura'],
+                    'dev-erp' => ['protheus-erp', 'software-livre-infraestrutura', 'reforma-tributaria'],
                     'infra-hardware' => ['software-livre-infraestrutura', 'windows', 'linux', 'intel', 'amd'],
                     'ai' => ['ia-automacao'],
                 ];
-                $profile = is_string($query['profile'] ?? null) && isset($profiles[$query['profile']]) ? $query['profile'] : '';
+                $profile = $sectionArchive === null && is_string($query['profile'] ?? null) && isset($profiles[$query['profile']]) ? $query['profile'] : '';
                 $profileSections = $profiles[$profile] ?? [];
                 $pageSize = 24;
-                $pageNumber = $tag === null ? 1 : (filter_var($query['page'] ?? null, FILTER_VALIDATE_INT,
+                $pageNumber = !$isArchive ? 1 : (filter_var($query['page'] ?? null, FILTER_VALIDATE_INT,
                     ['options' => ['min_range' => 1, 'max_range' => intdiv(PHP_INT_MAX, $pageSize)]]) ?: 1);
                 // EN: Select news and guides separately, then exclude displayed IDs before limiting section lists.
                 // PT: Seleciona notícias e guias separadamente e exclui IDs já exibidos antes de limitar as editorias.
-                $latest = $tag === null ? $news->latest(6, null, $language, null, 0, 'news', [], $profileSections, true)
-                    : $news->latest($pageSize + 1, null, $language, $tag, ($pageNumber - 1) * $pageSize, null, [], $profileSections);
+                $latest = !$isArchive ? $news->latest(6, null, $language, null, 0, 'news', [], $profileSections, true)
+                    : $news->latest($pageSize + 1, $sectionArchive['slug'] ?? null, $language, $tag, ($pageNumber - 1) * $pageSize, null, [], $profileSections);
                 $hasNext = count($latest) > $pageSize;
                 if ($hasNext) array_pop($latest);
                 $displayed = array_column($latest, 'page_id');
-                $guides = $tag === null ? $news->latest(3, null, $language, null, 0, 'guide', $displayed, $profileSections) : [];
+                $guides = !$isArchive ? $news->latest(3, null, $language, null, 0, 'guide', $displayed, $profileSections) : [];
                 $displayed = array_merge($displayed, array_column($guides, 'page_id'));
                 $channels = [];
-                foreach ($tag === null ? $sections->all() : [] as $section) {
+                foreach (!$isArchive ? $sections->all() : [] as $section) {
                     if ($section['blocked'] || ($profileSections !== [] && !in_array($section['slug'], $profileSections, true))) continue;
                     $slug = $section['slug'];
                     $items = $news->latest(3, $slug, $language, null, 0, null, $displayed);
-                    $channels[$slug] = ['name' => $section['title_'.$language], 'articles' => $items];
+                    // EN: The empty home slot can still be an archive with articles already shown above.
+                    // PT: Um espaço vazio na capa ainda pode ter artigos já exibidos acima e no arquivo.
+                    $hasArticles = $items !== [] || $news->latest(1, $slug, $language) !== [];
+                    $channels[$slug] = ['name' => $section['title_'.$language], 'articles' => $items, 'has_articles' => $hasArticles];
                     $displayed = array_merge($displayed, array_column($items, 'page_id'));
                 }
                 $tagLabel = $tag === null ? null : $tagLabels->label(
@@ -259,6 +274,9 @@ final class AppFactory
                     'engagement_counts' => $counts,
                     'news_copy' => $copy,
                     'sections' => $channels,
+                    'active_section' => $sectionArchive === null ? null : [
+                        'slug' => $sectionArchive['slug'], 'name' => $sectionArchive['title_'.$language],
+                    ],
                     'active_tag' => $tag,
                     'tag_label' => $tagLabel,
                     'tag_page' => $pageNumber,
