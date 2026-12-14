@@ -30,7 +30,7 @@
                PT: Um selo textual diferencia guias duradouros sem depender de cor ou imagem. #}
             <span class="editorial-badge">{{ item.editorial_kind == 'guide' ? {pt: 'Guia', en: 'Guide', es: 'Guía'}[locale] : {pt: 'Notícia', en: 'News', es: 'Noticia'}[locale] }}</span>
             <div class="story-meta">
-                {% if item.section and sections[item.section] is defined %}<a href="#editoria-{{ item.section }}">{{ sections[item.section].name }}</a>{% endif %}
+                {% if item.section and sections[item.section] is defined %}<a href="/?{{ {section: item.section, lang: locale}|url_encode }}">{{ sections[item.section].name }}</a>{% endif %}
                 {% if item.published_at %}<time datetime="{{ item.published_at }}">{{ item.published_at|date(date_format, site_timezone|default('UTC')) }}</time>{% endif %}
                 <span>{{ item.reading_minutes }} {{ {pt: 'min de leitura', en: 'min read', es: 'min de lectura'}[locale] }}</span>
             </div>
@@ -49,7 +49,9 @@
 {% set date_format = reader_preferences.language == 'en' ? 'M j, Y' : 'd/m/Y' %}
 {# Preserve the archive filter when choosing another interface language or theme.
    Preserva o filtro do arquivo ao escolher outro idioma ou tema. #}
-{% set tag_query = active_tag is not null ? {tag: active_tag, page: tag_page} : {} %}
+{% set is_archive = active_tag is not null or active_section is not null %}
+{% set archive_title = active_section is not null ? active_section.name : (tag_label is not null ? '#' ~ tag_label : news_copy.hashtag) %}
+{% set tag_query = active_section is not null ? {section: active_section.slug, page: tag_page} : (active_tag is not null ? {tag: active_tag, page: tag_page} : {}) %}
 {% if active_profile %}{% set tag_query = tag_query|merge({profile: active_profile}) %}{% endif %}
 <!doctype html>
 <html lang="{{ reader_preferences.language_tag }}" data-theme="{{ reader_preferences.theme }}">
@@ -58,7 +60,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="{{ news_copy.description }}">
     <meta name="theme-color" content="#12382b">
-    <title>{{ site_label }} · {{ active_tag is not null ? (tag_label is not null ? '#' ~ tag_label : news_copy.hashtag) : news_copy.title }}</title>
+    <title>{{ site_label }} · {{ is_archive ? archive_title : news_copy.title }}</title>
     {% include 'site-favicon.twig' %}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -203,7 +205,7 @@
                 <p>{{ news_copy.tagline }}</p>
             </div>
             <nav class="section-nav" aria-label="{{ news_copy.navigation }}">
-                <a href="{{ active_tag is not null ? '/?' ~ {lang: reader_preferences.language}|url_encode : '#ultimas' }}">{{ active_tag is not null ? news_copy.tag_clear : news_copy.latest }}</a>
+                <a href="{{ is_archive ? '/?' ~ {lang: reader_preferences.language}|url_encode : '#ultimas' }}">{{ is_archive ? news_copy.tag_clear : news_copy.latest }}</a>
                 {% for slug, section in sections %}<a href="#editoria-{{ slug }}">{{ section.name }}</a>{% endfor %}
             </nav>
         </div>
@@ -211,6 +213,7 @@
     <main class="shell" id="conteudo">
         {# EN: Keep the language and tag while changing profile; reset the archive page when filtering.
            PT: Mantém idioma e hashtag ao mudar de perfil; reinicia a página do arquivo ao filtrar. #}
+        {% if active_section is null %}
         <nav class="profile-nav" aria-label="{{ news_copy.profile_label }}">
             <strong>{{ news_copy.profile_label }}</strong>
             {% set base_profile_query = {lang: reader_preferences.language} %}
@@ -220,10 +223,11 @@
             {% endfor %}
         </nav>
         {% if active_profile %}<p class="profile-note">{{ news_copy.profile_note }}</p>{% endif %}
+        {% endif %}
         <section id="ultimas" aria-labelledby="titulo-ultimas">
-            <h2 class="section-heading" id="titulo-ultimas">{{ active_tag is not null ? (tag_label is not null ? '#' ~ tag_label : news_copy.hashtag) : news_copy.latest }}</h2>
+            <h2 class="section-heading" id="titulo-ultimas">{{ is_archive ? archive_title : news_copy.latest }}</h2>
             {% if latest %}
-                {% if active_tag is not null %}
+                {% if is_archive %}
                     {# Archive cards all have equal editorial weight. The first result is not a lead story.
                        As chamadas do arquivo têm o mesmo peso editorial. O primeiro resultado não recebe destaque. #}
                     <div class="latest-grid">
@@ -244,8 +248,8 @@
             {% else %}
                 <p class="empty">{{ active_tag is not null ? news_copy.tag_empty : news_copy.empty }}</p>
             {% endif %}
-            {% if active_tag is not null and (tag_page > 1 or tag_has_next) %}
-                <nav class="section-nav" aria-label="{{ tag_label is not null ? '#' ~ tag_label : news_copy.hashtag }}">
+            {% if is_archive and (tag_page > 1 or tag_has_next) %}
+                <nav class="section-nav" aria-label="{{ archive_title }}">
                     {% set archive_query = tag_query|merge({lang: reader_preferences.language}) %}
                     {% if tag_page > 1 %}<a rel="prev" href="/?{{ archive_query|merge({page: tag_page - 1})|url_encode }}">{{ news_copy.previous }}</a>{% endif %}
                     {% if tag_has_next %}<a rel="next" href="/?{{ archive_query|merge({page: tag_page + 1})|url_encode }}">{{ news_copy.next }}</a>{% endif %}
@@ -268,7 +272,7 @@
             <div class="sections article-card-grid">
                 {% for slug, section in sections %}
                     <section class="channel" id="editoria-{{ slug }}" aria-labelledby="titulo-editoria-{{ slug }}">
-                        <h3 id="titulo-editoria-{{ slug }}">{{ section.name }}</h3>
+                        <h3 id="titulo-editoria-{{ slug }}"><a href="/?{{ {section: slug, lang: reader_preferences.language}|url_encode }}">{{ section.name }}</a></h3>
                         {% if section.articles %}
                             <div class="channel-stories article-card-grid">
                                 {% for item in section.articles %}
@@ -284,8 +288,9 @@
                                 {% endfor %}
                             </div>
                         {% else %}
-                            <p class="empty">{{ news_copy.empty }}</p>
+                            {% if not section.has_articles %}<p class="empty">{{ news_copy.empty }}</p>{% endif %}
                         {% endif %}
+                        {% if section.has_articles %}<p><a href="/?{{ {section: slug, lang: reader_preferences.language}|url_encode }}">{{ news_copy.section_archive }}</a></p>{% endif %}
                     </section>
                 {% endfor %}
             </div>
