@@ -178,3 +178,12 @@ O histórico original é mantido. Não preencha tokens de testes no ambiente pú
 Com `USINADOCS_PUBLIC_ORIGIN` configurada, o núcleo disponibiliza `/sitemap.xml` e anuncia o endereço em `/robots.txt`. Encaminhe requisições GET e HEAD desses dois caminhos ao front controller no servidor web.
 
 Em **Painel editorial → Sitemap**, o modo **Automática** consulta as versões públicas e inclui novas publicações na próxima leitura do XML. **Manual** mantém a cópia criada ao salvar. Salve novamente para atualizar essa cópia.
+
+
+### Fórmulas LaTeX / LaTeX formulas
+
+Em um bloco **Código**, informe a linguagem **latex** (ou **tex** ou **math**) e escreva a expressão sem delimitadores externos. O texto original permanece disponível para cópia e como alternativa quando a fórmula não puder ser renderizada. Blocos de outras linguagens não são interpretados como fórmulas.
+
+In a **Code** block, set the language to **latex** (or **tex** or **math**) and enter the expression without outer delimiters. The original source remains available for copying and as a fallback. Code in other languages is not interpreted as math.
+
+The local MathML renderer uses [KaTeX 0.19.1](https://github.com/KaTeX/KaTeX/releases/tag/v0.19.1), under the MIT license. To update it, copy dist/katex.min.js and LICENSE from the pinned npm package and bump the versioned route in both PHP and Twig. Bump the route suffix for adapter-only changes.
