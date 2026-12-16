@@ -224,6 +224,14 @@
         </nav>
         {% if active_profile %}<p class="profile-note">{{ news_copy.profile_note }}</p>{% endif %}
         {% endif %}
+        {# EN: A pinned article is editorial selection, not the first chronological result.
+           PT: A matéria fixada é uma escolha editorial, não o primeiro resultado cronológico. #}
+        {% if lead %}
+        <section aria-labelledby="titulo-destaque">
+            <h2 class="section-heading" id="titulo-destaque">{{ news_copy.featured }}</h2>
+            <div class="latest-grid">{{ news.article(lead, sections, date_format, engagement_counts, reader_preferences.language, true) }}</div>
+        </section>
+        {% endif %}
         <section id="ultimas" aria-labelledby="titulo-ultimas">
             <h2 class="section-heading" id="titulo-ultimas">{{ is_archive ? archive_title : news_copy.latest }}</h2>
             {% if latest %}
@@ -237,16 +245,13 @@
                     </div>
                 {% else %}
                 <div class="latest-grid">
-                    {{ news.article(latest|first, sections, date_format, engagement_counts, reader_preferences.language, true) }}
-                    {% if latest|length > 1 %}
-                        <div class="story-list article-card-grid">
-                            {% for item in latest|slice(1) %}{{ news.article(item, sections, date_format, engagement_counts, reader_preferences.language) }}{% endfor %}
-                        </div>
-                    {% endif %}
+                    <div class="story-list article-card-grid">
+                        {% for item in latest %}{{ news.article(item, sections, date_format, engagement_counts, reader_preferences.language) }}{% endfor %}
+                    </div>
                 </div>
                 {% endif %}
             {% else %}
-                <p class="empty">{{ active_tag is not null ? news_copy.tag_empty : news_copy.empty }}</p>
+                <p class="empty">{{ active_tag is not null ? news_copy.tag_empty : (lead ? news_copy.no_more_news : news_copy.empty) }}</p>
             {% endif %}
             {% if is_archive and (tag_page > 1 or tag_has_next) %}
                 <nav class="section-nav" aria-label="{{ archive_title }}">

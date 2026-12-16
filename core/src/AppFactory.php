@@ -243,13 +243,19 @@ final class AppFactory
                 $pageSize = 24;
                 $pageNumber = !$isArchive ? 1 : (filter_var($query['page'] ?? null, FILTER_VALIDATE_INT,
                     ['options' => ['min_range' => 1, 'max_range' => intdiv(PHP_INT_MAX, $pageSize)]]) ?: 1);
-                // EN: Select news and guides separately, then exclude displayed IDs before limiting section lists.
-                // PT: Seleciona notícias e guias separadamente e exclui IDs já exibidos antes de limitar as editorias.
-                $latest = !$isArchive ? $news->latest(6, null, $language, null, 0, 'news', [], $profileSections, true)
+                // EN: The editorial lead is a separate destination. Select it within the profile first,
+                // then exclude its ID before fetching recent news in chronological order. This keeps an
+                // older pinned lead visible without presenting it as the newest article or duplicating it.
+                // PT: O destaque editorial é uma seção própria. Seleciona-o dentro do perfil e exclui seu
+                // ID antes de buscar notícias recentes em ordem cronológica. Assim, um destaque antigo
+                // permanece visível sem parecer a notícia mais nova nem se repetir na página.
+                $lead = !$isArchive ? ($news->latest(1, null, $language, null, 0, 'news', [], $profileSections, true)[0] ?? null) : null;
+                $leadIds = $lead === null ? [] : [$lead['page_id']];
+                $latest = !$isArchive ? $news->latest(6, null, $language, null, 0, 'news', $leadIds, $profileSections)
                     : $news->latest($pageSize + 1, $sectionArchive['slug'] ?? null, $language, $tag, ($pageNumber - 1) * $pageSize, null, [], $profileSections);
                 $hasNext = count($latest) > $pageSize;
                 if ($hasNext) array_pop($latest);
-                $displayed = array_column($latest, 'page_id');
+                $displayed = array_merge($leadIds, array_column($latest, 'page_id'));
                 $guides = !$isArchive ? $news->latest(3, null, $language, null, 0, 'guide', $displayed, $profileSections) : [];
                 $displayed = array_merge($displayed, array_column($guides, 'page_id'));
                 $channels = [];
@@ -266,11 +272,11 @@ final class AppFactory
                 $tagLabel = $tag === null ? null : $tagLabels->label(
                     $tag, array_column($latest[0]['tags'] ?? [], 'label', 'key')[$tag] ?? $tag, $language,
                 );
-                $listedArticles = array_merge($latest, $guides, ...array_column($channels, 'articles'));
+                $listedArticles = array_merge($lead === null ? [] : [$lead], $latest, $guides, ...array_column($channels, 'articles'));
                 $counts = $engagement->countsForArticles(array_column($listedArticles, 'page_id'));
 
                 return $twig->render($response, 'news-home.twig', [
-                    'latest' => $latest, 'guides' => $guides, 'active_profile' => $profile,
+                    'lead' => $lead, 'latest' => $latest, 'guides' => $guides, 'active_profile' => $profile,
                     'engagement_counts' => $counts,
                     'news_copy' => $copy,
                     'sections' => $channels,
