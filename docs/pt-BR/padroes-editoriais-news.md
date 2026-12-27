@@ -1,9 +1,12 @@
 # Padrões editoriais do Usina News
 
+- Inspire-se no jornalismo técnico e didático da revista brasileira *Micro Sistemas*: apresente o contexto, explique como a tecnologia funciona e ajude o leitor a avaliar ou aplicar a informação. Use linguagem dinâmica, amistosa, clara e simples, adequada a quem desenvolve, integra ou mantém sistemas. Adapte a profundidade ao assunto e ao público; não reproduza textos, ilustrações, marcas ou a identidade visual da revista.
 - Escolha a editoria pelo assunto principal; classifique cada artigo como notícia ou guia no editor.
 - Abra com o fato principal e inclua, nos três idiomas, um bloco curto de pontos-chave. Aprofunde conceitos em guias existentes ou novos quando fizer sentido, sem duplicar a notícia.
-- Relacione a notícia ao guia publicado e use links contextuais nos termos pertinentes. Referências e declarações devem apontar diretamente para a fonte.
-- Prefira parágrafos curtos, subtítulos descritivos e listas. Use tabelas, gráficos e exemplos de código quando ajudarem; confira seu conteúdo e acessibilidade.
-- Varie capas e ilustrações entre notícia e guia. Use imagens pequenas junto ao texto quando forem ilustrativas; forneça texto alternativo descritivo e respeite direitos e créditos.
-- Localize título, resumo, corpo, texto alternativo e links em português, inglês e espanhol. Confira datas, fontes e versões antes da publicação.
+- Relacione a notícia ao guia publicado e use links contextuais nos termos pertinentes. Vincule afirmações atribuídas diretamente às fontes originais, com âncoras descritivas integradas à frase; referências ao final complementam, mas não substituem esses links.
+- Prefira parágrafos curtos, subtítulos descritivos e listas. Quando contribuírem para a compreensão, inclua seções como “Como funciona”, “Na prática”, “Comparativo” e “Para aprofundar”, usando exemplos próprios e verificáveis. Em procedimentos, informe versões, pré-requisitos, limitações e cuidados aplicáveis; não afirme ter testado o que não foi testado.
+- Use tabelas, gráficos, diagramas, capturas autorizadas e exemplos de código quando ajudarem a explicar o assunto. Confira fontes, dados, rótulos, legibilidade e acessibilidade; apresente alternativas textuais adequadas.
+- Varie capas e ilustrações entre notícia e guia. Use imagens pequenas junto ao texto quando forem ilustrativas; forneça legendas e texto alternativo descritivo, respeite direitos e créditos e verifique o carregamento e a apresentação em computador e celular. Infográficos e capturas com texto podem ser maiores quando necessário à leitura.
+- Localize título, resumo, corpo, recursos visuais, legendas, texto alternativo e links em português, inglês e espanhol. Confira datas, fontes e versões antes da publicação.
+- Antes de publicar, verifique se o Usina Docs oferece os componentes necessários ao conteúdo planejado nos três idiomas. Quando faltar um componente necessário, implemente-o e valide sua integração ao editor, armazenamento, renderização pública, acessibilidade e localização antes de publicar o conteúdo dependente. Se isso não puder ser feito com segurança ou acesso disponível, informe o impedimento; não substitua silenciosamente o recurso nem publique conteúdo que dependa dele.
 - Pacotes de notícias com guia relacionado requerem que o guia já tenha sido importado e classificado no destino.
